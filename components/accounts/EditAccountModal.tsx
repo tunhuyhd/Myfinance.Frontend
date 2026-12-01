@@ -53,7 +53,7 @@ export function EditAccountModal({ isOpen, onClose, account }: EditAccountModalP
     reset,
     setValue,
     watch,
-  } = useForm<FormValues>({
+  } = useForm<z.input<typeof editAccountSchema>, unknown, FormValues>({
     resolver: zodResolver(editAccountSchema),
   });
 

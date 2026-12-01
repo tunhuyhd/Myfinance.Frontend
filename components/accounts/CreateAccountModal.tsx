@@ -49,7 +49,7 @@ const COLORS = [
 export function CreateAccountModal({ isOpen, onClose }: Props) {
   const queryClient = useQueryClient();
   
-  const { register, handleSubmit, formState: { errors }, reset, watch, setValue } = useForm<FormValues>({
+  const { register, handleSubmit, formState: { errors }, reset, watch, setValue } = useForm<z.input<typeof createAccountSchema>, unknown, FormValues>({
     resolver: zodResolver(createAccountSchema),
     defaultValues: {
       currency: 'VND',

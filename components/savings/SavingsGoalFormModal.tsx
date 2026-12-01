@@ -28,7 +28,7 @@ interface Props {
 export function SavingsGoalFormModal({ isOpen, onClose }: Props) {
   const queryClient = useQueryClient();
   
-  const { register, handleSubmit, formState: { errors }, reset, watch, setValue } = useForm<FormValues>({
+  const { register, handleSubmit, formState: { errors }, reset, watch, setValue } = useForm<z.input<typeof createSavingsGoalSchema>, unknown, FormValues>({
     resolver: zodResolver(createSavingsGoalSchema),
     defaultValues: {
       icon: 'piggy-bank',

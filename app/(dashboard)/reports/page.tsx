@@ -151,14 +151,14 @@ export default function ReportsPage() {
                 axisLine={false} 
                 tickLine={false} 
                 tick={{ fontSize: 13, fill: '#64748B', fontWeight: 600 }}
-                tickFormatter={(value) => new Intl.NumberFormat('vi-VN', { notation: "compact", compactDisplay: "short" }).format(value)}
+                tickFormatter={(value) => new Intl.NumberFormat('vi-VN', { notation: "compact", compactDisplay: "short" }).format(Number(value ?? 0))}
               />
               <Tooltip
                 cursor={{ fill: '#F8FAFC' }}
                 contentStyle={{ borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px 16px' }}
                 itemStyle={{ fontWeight: 700, fontSize: '14px' }}
                 labelStyle={{ color: '#64748B', marginBottom: '8px', fontSize: '13px', fontWeight: 600 }}
-                formatter={(value: number) => [`${new Intl.NumberFormat('vi-VN').format(value)} ₫`, undefined]}
+                formatter={(value) => [`${new Intl.NumberFormat('vi-VN').format(Number(value ?? 0))} ₫`, undefined]}
               />
               <Legend wrapperStyle={{ paddingTop: '20px', fontWeight: 600, fontSize: '14px', color: '#475569' }} />
               <Bar dataKey="Thu nhập" fill="#10B981" radius={[6, 6, 0, 0]} maxBarSize={50} />

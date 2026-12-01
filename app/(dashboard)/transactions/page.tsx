@@ -1,16 +1,18 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { transactionService } from '@/services/transactions.service';
+import { Transaction, transactionService } from '@/services/transactions.service';
 import { formatCurrency } from '@/lib/utils';
 import { useState } from 'react';
 import { CreateTransactionModal } from '@/components/transactions/CreateTransactionModal';
+import { CancelTransactionDialog } from '@/components/transactions/CancelTransactionDialog';
 import { Plus, ArrowDownRight, ArrowUpRight, ArrowRightLeft, Calendar, Wallet, AlertCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 
 export default function TransactionsPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [cancelTransaction, setCancelTransaction] = useState<Transaction | null>(null);
   const [filterType, setFilterType] = useState<number | undefined>(undefined);
   
   const { data, isLoading, error } = useQuery({
@@ -106,8 +108,8 @@ export default function TransactionsPage() {
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="divide-y divide-slate-100">
             {transactions.map((tx) => (
-              <div key={tx.id} className="p-4 sm:p-5 hover:bg-slate-50 transition-colors flex items-center justify-between group cursor-pointer">
-                <div className="flex items-center gap-5">
+              <div key={tx.id} className="p-4 sm:p-5 hover:bg-slate-50 transition-colors flex flex-wrap gap-3 items-center justify-between group">
+                <div className="flex min-w-0 items-center gap-3 sm:gap-5">
                   <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform ${
                     tx.type === 1 ? 'bg-green-50 text-green-600' : 
                     tx.type === 3 ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-600'
@@ -115,9 +117,9 @@ export default function TransactionsPage() {
                     {tx.type === 1 ? <ArrowUpRight className="w-6 h-6" /> : 
                      tx.type === 3 ? <ArrowRightLeft className="w-6 h-6" /> : <ArrowDownRight className="w-6 h-6" />}
                   </div>
-                  <div>
+                  <div className="min-w-0 break-words">
                     <h4 className="font-bold text-slate-900 text-base group-hover:text-blue-900 transition-colors">{tx.description}</h4>
-                    <div className="flex items-center gap-3 mt-1 text-xs text-slate-500 font-medium">
+                    <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-500 font-medium">
                       <span className="flex items-center gap-1.5">
                         <Wallet className="w-3.5 h-3.5 text-slate-400" />
                         {tx.type === 3 ? `${tx.accountName} ➔ ${tx.toAccountName}` : tx.accountName}
@@ -139,18 +141,29 @@ export default function TransactionsPage() {
                   </div>
                 </div>
                 
-                <div className="text-right">
+                <div className="ml-auto flex shrink-0 flex-col items-end text-right">
                   <span className={`font-bold text-lg ${
                     tx.type === 1 ? 'text-green-600' : 
                     tx.type === 3 ? 'text-slate-900' : 'text-slate-900'
                   }`}>
-                    {tx.type === 1 ? '+' : tx.type === 3 ? '' : '-'}{formatCurrency(tx.amount)} <span className="text-sm font-medium text-slate-400">₫</span>
+                    {tx.type === 1 ? '+' : tx.type === 3 ? '' : '-'}{formatCurrency(tx.amount)}
                   </span>
+                  <button
+                    onClick={() => setCancelTransaction(tx)}
+                    aria-label={`Hủy giao dịch ${tx.description}`}
+                    className="min-h-11 rounded-lg px-2 text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                  >
+                    Hủy giao dịch
+                  </button>
                 </div>
               </div>
             ))}
           </div>
         </div>
+      )}
+
+      {cancelTransaction && (
+        <CancelTransactionDialog transaction={cancelTransaction} onClose={() => setCancelTransaction(null)} />
       )}
 
       <CreateTransactionModal 

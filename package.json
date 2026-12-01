@@ -3,9 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "dev": "node scripts/next.cjs dev --webpack",
+    "dev:turbo": "node scripts/next.cjs dev --turbopack",
+    "dev:webpack": "node scripts/next.cjs dev --webpack",
+    "build": "node scripts/next.cjs build",
+    "start": "node scripts/next.cjs start",
     "lint": "eslint"
   },
   "dependencies": {
