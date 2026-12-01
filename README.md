@@ -20,6 +20,25 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## UI tests and screenshots
+
+Playwright tests run on desktop and mobile using Chromium.
+
+```bash
+npm run test:e2e:install
+npm run test:e2e
+npm run test:e2e:report
+# Interactive test runner:
+npm run test:e2e:ui
+```
+
+The runner starts Next.js on port 3100. Tests use a synthetic local session and
+intercept API calls; no backend, credentials, or real transactions are required.
+They verify cancellation and capture the current transaction list and confirmation
+dialog. PNG files are saved under `test-results/` and attached to the HTML report
+in `playwright-report/`. Failures retain screenshots and traces.
+These captures document the current UI; pixel comparison baselines are not yet approved.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
