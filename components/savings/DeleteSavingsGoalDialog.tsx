@@ -1,6 +1,9 @@
 'use client';
 
-import { Loader2, AlertTriangle, X } from 'lucide-react';
+import { errorMessage } from '@/lib/error-message';
+import { Modal } from '@/components/ui/Modal';
+
+import { Loader2, AlertTriangle } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { savingsService, SavingsGoal } from '@/services/savings.service';
 import { toast } from 'sonner';
@@ -21,21 +24,16 @@ export function DeleteSavingsGoalDialog({ isOpen, onClose, goal }: Props) {
       queryClient.invalidateQueries({ queryKey: ['savingsGoals'] });
       onClose();
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Có lỗi xảy ra, vui lòng thử lại.');
+    onError: (error: unknown) => {
+      toast.error(errorMessage(error, 'Có lỗi xảy ra, vui lòng thử lại.'));
     }
   });
 
   if (!isOpen || !goal) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div 
-        className="absolute inset-0 bg-gray-900/40 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-      ></div>
-      
-      <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95 duration-200 p-6 text-center border border-slate-200">
+    <Modal title="Xác nhận xóa" onClose={() => { if (!mutation.isPending) onClose(); }} busy={mutation.isPending}>
+<div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95 duration-200 p-6 text-center border border-slate-200">
         <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4 text-red-600 shadow-inner">
           <AlertTriangle className="w-8 h-8" />
         </div>
@@ -47,7 +45,7 @@ export function DeleteSavingsGoalDialog({ isOpen, onClose, goal }: Props) {
 
         <div className="flex gap-3">
           <button
-            onClick={onClose}
+            onClick={onClose} disabled={mutation.isPending}
             className="flex-1 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
           >
             Hủy
@@ -61,6 +59,6 @@ export function DeleteSavingsGoalDialog({ isOpen, onClose, goal }: Props) {
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

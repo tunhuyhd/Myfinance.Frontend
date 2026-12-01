@@ -11,6 +11,8 @@ import { EditAccountModal } from '@/components/accounts/EditAccountModal';
 import { DeleteAccountDialog } from '@/components/accounts/DeleteAccountDialog';
 import { Pencil, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
+import { Modal } from '@/components/ui/Modal';
+import { ErrorState } from '@/components/ui/QueryState';
 import { vi } from 'date-fns/locale';
 
 export default function AccountsPage() {
@@ -32,7 +34,7 @@ export default function AccountsPage() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const { data: accounts, isLoading, error } = useQuery({
+  const { data: accounts, isLoading, error, refetch } = useQuery({
     queryKey: ['accounts'],
     queryFn: accountService.getAccounts,
   });
@@ -95,11 +97,11 @@ export default function AccountsPage() {
       </div>
 
       {/* Overview Card */}
-      <div className="bg-gradient-to-r from-slate-100 to-white rounded-3xl p-7 shadow-sm border border-slate-200 flex items-center justify-between relative overflow-hidden group">
+      <div className="bg-gradient-to-r from-slate-100 to-white rounded-2xl p-7 shadow-sm border border-slate-200 flex items-center justify-between relative overflow-hidden group">
         <div className="absolute right-0 top-0 w-48 h-48 bg-yellow-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 group-hover:scale-150 transition-transform duration-700"></div>
         <div className="relative z-10">
           <p className="text-sm font-bold text-slate-500 mb-1">Tổng tài sản</p>
-          <h2 className="text-4xl font-bold text-slate-900 tracking-tight">{formatCurrency(totalBalance)}</h2>
+          <h2 className="text-3xl font-bold text-slate-900 tracking-tight">{isLoading || error ? '—' : formatCurrency(totalBalance)}</h2>
         </div>
         <div className="relative z-10 w-14 h-14 rounded-2xl bg-slate-900 text-yellow-500 flex items-center justify-center shadow-lg shadow-slate-900/10">
           <Landmark className="w-7 h-7" />
@@ -115,16 +117,11 @@ export default function AccountsPage() {
         </div>
       )}
 
-      {error && (
-        <div className="bg-red-50 text-red-600 p-4 rounded-xl flex items-center gap-3 border border-red-100">
-          <AlertCircle className="w-5 h-5" />
-          <p className="text-sm font-medium">Không thể tải danh sách tài khoản. Vui lòng thử lại sau.</p>
-        </div>
-      )}
+      {error && <ErrorState message="Không tải được danh sách tài khoản." onRetry={() => void refetch()} />}
 
       {/* Account List */}
       {!isLoading && !error && accounts?.length === 0 && (
-        <div className="text-center py-20 bg-white rounded-3xl border border-slate-200 shadow-sm">
+        <div className="text-center py-20 bg-white rounded-2xl border border-slate-200 shadow-sm">
           <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto text-slate-300 mb-5 shadow-inner">
             <Wallet className="w-10 h-10" />
           </div>
@@ -143,7 +140,7 @@ export default function AccountsPage() {
         {accounts?.map((account) => (
           <div 
             key={account.id} 
-            className={`rounded-3xl p-7 shadow-lg relative group overflow-visible transition-all hover:shadow-xl hover:-translate-y-1 ${
+            className={`rounded-2xl p-7 shadow-lg relative group overflow-visible transition-all hover:shadow-xl hover:-translate-y-1 ${
               dropdownOpen === account.id ? 'z-40' : 'z-0'
             }`}
             style={{ 
@@ -236,8 +233,8 @@ export default function AccountsPage() {
       />
 
       {statsAccount && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-2xl">
+        <Modal title={statsAccount.name} onClose={() => setStatsAccount(null)} wide>
+          <div className="max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="flex items-start justify-between border-b border-slate-100 p-6">
               <div>
                 <p className="text-sm font-bold text-slate-500">Lịch sử giao dịch</p>
@@ -253,26 +250,27 @@ export default function AccountsPage() {
             </div>
 
             <div className="max-h-[calc(90vh-96px)] overflow-y-auto p-6">
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+              <p className="mb-4 text-xs text-slate-600">Thống kê thu/chi chỉ tính tối đa 200 giao dịch gần nhất của tài khoản.</p>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                   <p className="text-xs font-bold uppercase text-slate-500">Số dư hiện tại</p>
                   <p className="mt-2 text-xl font-bold text-slate-900">{formatCurrency(statsAccount.balance, statsAccount.currency)}</p>
                 </div>
                 <div className="rounded-2xl border border-green-100 bg-green-50 p-4">
                   <p className="text-xs font-bold uppercase text-green-700">Tổng thu</p>
-                  <p className="mt-2 text-xl font-bold text-green-700">{formatCurrency(accountStats.income)}</p>
+                  <p className="mt-2 text-xl font-bold text-green-700">{isStatsLoading || statsError ? '—' : formatCurrency(accountStats.income)}</p>
                 </div>
                 <div className="rounded-2xl border border-red-100 bg-red-50 p-4">
                   <p className="text-xs font-bold uppercase text-red-700">Tổng chi</p>
-                  <p className="mt-2 text-xl font-bold text-red-700">{formatCurrency(accountStats.expense)}</p>
+                  <p className="mt-2 text-xl font-bold text-red-700">{isStatsLoading || statsError ? '—' : formatCurrency(accountStats.expense)}</p>
                 </div>
                 <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
                   <p className="text-xs font-bold uppercase text-blue-700">Chuyển khoản</p>
-                  <p className="mt-2 text-xl font-bold text-blue-700">{formatCurrency(accountStats.transfer)}</p>
+                  <p className="mt-2 text-xl font-bold text-blue-700">{isStatsLoading || statsError ? '—' : formatCurrency(accountStats.transfer)}</p>
                 </div>
               </div>
 
-              <div className="mt-6 rounded-3xl border border-slate-200 bg-white">
+              <div className="mt-6 rounded-2xl border border-slate-200 bg-white">
                 <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
                   <h3 className="font-bold text-slate-900">Giao dịch gần đây</h3>
                   <span className="text-sm font-medium text-slate-500">{transactionData?.total || 0} giao dá»‹ch</span>
@@ -336,7 +334,7 @@ export default function AccountsPage() {
               </div>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

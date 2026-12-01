@@ -1,7 +1,7 @@
 'use client';
 
 import { Sidebar } from '@/components/layout/Sidebar';
-import { Topbar } from '@/components/layout/Topbar';
+import { Topbar, MobileNavigation } from '@/components/layout/Topbar';
 import { useAuthStore } from '@/store/auth.store';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -34,15 +34,17 @@ export default function DashboardLayout({
   if (!isAuthenticated) return null;
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
+    <div className="flex h-dvh bg-gray-50 overflow-hidden">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:p-3">Bỏ qua điều hướng</a>
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Topbar />
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 relative">
+        <main id="main-content" className="min-h-0 flex-1 overflow-y-auto p-4 md:p-8 relative">
           <div className="max-w-7xl mx-auto h-full">
             {children}
           </div>
         </main>
+        <MobileNavigation />
       </div>
     </div>
   );

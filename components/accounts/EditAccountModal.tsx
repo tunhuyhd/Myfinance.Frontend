@@ -1,12 +1,15 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { errorMessage } from '@/lib/error-message';
+import { Modal } from '@/components/ui/Modal';
+
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { accountService, UpdateAccountRequest, Account } from '@/services/accounts.service';
 import { toast } from 'sonner';
-import { Loader2, X, Wallet, Building2, Landmark, CreditCard, ChartPie, Check } from 'lucide-react';
+import { Loader2, X, Check } from 'lucide-react';
 import { useEffect } from 'react';
 
 const editAccountSchema = z.object({
@@ -35,13 +38,6 @@ const COLORS = [
   '#14b8a6',
 ];
 
-const ICONS = [
-  { id: 'wallet', icon: Wallet },
-  { id: 'building', icon: Building2 },
-  { id: 'landmark', icon: Landmark },
-  { id: 'credit-card', icon: CreditCard },
-  { id: 'chart', icon: ChartPie },
-];
 
 export function EditAccountModal({ isOpen, onClose, account }: EditAccountModalProps) {
   const queryClient = useQueryClient();
@@ -49,16 +45,15 @@ export function EditAccountModal({ isOpen, onClose, account }: EditAccountModalP
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
     reset,
     setValue,
-    watch,
+    control,
   } = useForm<z.input<typeof editAccountSchema>, unknown, FormValues>({
     resolver: zodResolver(editAccountSchema),
   });
 
-  const selectedColor = watch('color');
-  const selectedIcon = watch('icon');
+  const selectedColor = useWatch({ control, name: 'color' });
 
   useEffect(() => {
     if (account && isOpen) {
@@ -78,8 +73,8 @@ export function EditAccountModal({ isOpen, onClose, account }: EditAccountModalP
       toast.success('Cập nhật tài khoản thành công!');
       onClose();
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Có lỗi xảy ra khi cập nhật!');
+    onError: (error: unknown) => {
+      toast.error(errorMessage(error, 'Có lỗi xảy ra khi cập nhật!'));
     },
   });
 
@@ -87,15 +82,19 @@ export function EditAccountModal({ isOpen, onClose, account }: EditAccountModalP
     mutation.mutate(data);
   };
 
+  function requestClose() {
+    if (!mutation.isPending && (!isDirty || window.confirm('Bạn có thay đổi chưa lưu. Đóng và bỏ các thay đổi này?'))) onClose();
+  }
+
   if (!isOpen || !account) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm">
+    <Modal title="Sửa tài khoản" onClose={requestClose} busy={mutation.isPending}>
       <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
         <div className="flex items-center justify-between p-6 border-b border-slate-100">
           <h2 className="text-xl font-bold text-slate-900 tracking-tight">Sửa tài khoản</h2>
           <button
-            onClick={onClose}
+            onClick={requestClose} disabled={mutation.isPending} aria-label="Đóng biểu mẫu"
             className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
           >
             <X className="w-5 h-5" />
@@ -108,7 +107,7 @@ export function EditAccountModal({ isOpen, onClose, account }: EditAccountModalP
               Tên tài khoản
             </label>
             <input
-              {...register('name')}
+              aria-label="Tên" {...register('name')}
               type="text"
               className={`w-full px-4 py-3 rounded-xl border bg-slate-50 focus:bg-white ${
                 errors.name ? 'border-red-300 focus:ring-red-500' : 'border-slate-200 focus:border-slate-900 focus:ring-slate-900'
@@ -159,7 +158,7 @@ export function EditAccountModal({ isOpen, onClose, account }: EditAccountModalP
                 <button
                   key={color}
                   type="button"
-                  onClick={() => setValue('color', color)}
+                  onClick={() => setValue('color', color, { shouldDirty: true })}
                   className={`w-10 h-10 rounded-full flex items-center justify-center transition-transform ${
                     selectedColor === color ? 'ring-4 ring-offset-2 ring-slate-900 scale-110' : 'hover:scale-110'
                   }`}
@@ -186,7 +185,7 @@ export function EditAccountModal({ isOpen, onClose, account }: EditAccountModalP
           <div className="flex justify-end gap-3 pt-5 border-t border-slate-100">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose} disabled={mutation.isPending} aria-label="Đóng biểu mẫu"
               className="px-6 py-3 text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
             >
               Hủy
@@ -202,6 +201,6 @@ export function EditAccountModal({ isOpen, onClose, account }: EditAccountModalP
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

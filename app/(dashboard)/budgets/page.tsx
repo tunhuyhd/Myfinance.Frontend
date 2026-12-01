@@ -1,328 +1,54 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { budgetService, Budget } from '@/services/budgets.service';
-import { getCategoryIcon } from '@/constants/categories';
 import { formatCurrency } from '@/lib/utils';
-import { 
-  Target, ChevronLeft, ChevronRight, Plus, 
-  MoreHorizontal, Pencil, Trash2, AlertCircle, Copy, Loader2 
-} from 'lucide-react';
+import { transactionsForMonth } from '@/lib/transaction-links';
+import { ChevronLeft, ChevronRight, Plus, Pencil, Trash2, Copy } from 'lucide-react';
 import { BudgetFormModal } from '@/components/budgets/BudgetFormModal';
 import { DeleteBudgetDialog } from '@/components/budgets/DeleteBudgetDialog';
+import { LoadingState, ErrorState } from '@/components/ui/QueryState';
 import { toast } from 'sonner';
+import Link from 'next/link';
 
 export default function BudgetsPage() {
   const queryClient = useQueryClient();
-  const currentDate = new Date();
-  const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth() + 1);
-  const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
-  
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
-  const [deletingBudget, setDeletingBudget] = useState<Budget | null>(null);
-  const [dropdownOpen, setDropdownOpen] = useState<string | null>(null);
-
-  const { data: budgets, isLoading, error } = useQuery({
-    queryKey: ['budgets', selectedMonth, selectedYear],
-    queryFn: () => budgetService.getBudgets(selectedMonth, selectedYear),
+  const [date, setDate] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const month = date.getMonth() + 1;
+  const year = date.getFullYear();
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<Budget | null>(null);
+  const [deleting, setDeleting] = useState<Budget | null>(null);
+  const query = useQuery({ queryKey: ['budgets', month, year], queryFn: () => budgetService.getBudgets(month, year) });
+  const copy = useMutation({ mutationFn: () => budgetService.copyPreviousMonth(month, year),
+    onSuccess: copied => { toast[copied ? 'success' : 'info'](copied ? 'Đã sao chép ngân sách tháng trước.' : 'Tháng trước chưa có ngân sách để sao chép.'); void queryClient.invalidateQueries({ queryKey: ['budgets', month, year] }); },
+    onError: () => toast.error('Không thể sao chép ngân sách. Vui lòng thử lại.'),
   });
-
-  const copyMutation = useMutation({
-    mutationFn: () => budgetService.copyPreviousMonth(selectedMonth, selectedYear),
-    onSuccess: (copied) => {
-      if (copied) {
-        toast.success('Đã sao chép ngân sách từ tháng trước!');
-        queryClient.invalidateQueries({ queryKey: ['budgets', selectedMonth, selectedYear] });
-      } else {
-        toast.error('Không tìm thấy ngân sách nào ở tháng trước để sao chép.');
-      }
-    },
-    onError: () => toast.error('Lỗi khi sao chép ngân sách.')
-  });
-
-  const handlePrevMonth = () => {
-    if (selectedMonth === 1) {
-      setSelectedMonth(12);
-      setSelectedYear(y => y - 1);
-    } else {
-      setSelectedMonth(m => m - 1);
-    }
-  };
-
-  const handleNextMonth = () => {
-    if (selectedMonth === 12) {
-      setSelectedMonth(1);
-      setSelectedYear(y => y + 1);
-    } else {
-      setSelectedMonth(m => m + 1);
-    }
-  };
-
-  const totalLimit = budgets?.reduce((acc, curr) => acc + curr.limitAmount, 0) || 0;
-  const totalSpent = budgets?.reduce((acc, curr) => acc + curr.spentAmount, 0) || 0;
-  const totalPercentage = totalLimit > 0 ? (totalSpent / totalLimit) * 100 : 0;
-  
-  const getProgressColor = (pct: number) => {
-    if (pct < 50) return 'bg-green-500';
-    if (pct < 85) return 'bg-yellow-500';
-    return 'bg-red-500';
-  };
-
-  const getTextColor = (pct: number) => {
-    if (pct < 50) return 'text-green-600';
-    if (pct < 85) return 'text-yellow-600';
-    return 'text-red-600';
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* Header & Month Picker */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Ngân sách</h1>
-          <p className="text-sm font-medium text-slate-500 mt-1">Lập kế hoạch và kiểm soát chi tiêu</p>
-        </div>
-        
-        <div className="flex items-center gap-4 bg-white px-2 py-1.5 rounded-xl border border-slate-200 shadow-sm">
-          <button onClick={handlePrevMonth} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors">
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <span className="font-bold text-slate-800 min-w-[100px] text-center">
-            Tháng {selectedMonth}/{selectedYear}
-          </span>
-          <button onClick={handleNextMonth} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors">
-            <ChevronRight className="w-5 h-5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Overview Card */}
-      <div className="bg-slate-900 rounded-3xl p-7 md:p-8 shadow-xl border border-slate-800 relative overflow-hidden group">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-yellow-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 group-hover:scale-125 transition-transform duration-700"></div>
-        <div className="relative z-10 flex flex-col md:flex-row gap-8 items-center justify-between">
-          <div className="flex-1">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 text-yellow-500 flex items-center justify-center shadow-inner">
-                <Target className="w-7 h-7" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-white tracking-tight">Tổng Ngân sách Tháng {selectedMonth}</h2>
-                <p className="text-sm font-medium text-slate-400">Giới hạn chi tiêu tổng thể</p>
-              </div>
-            </div>
-            
-            <div className="flex flex-wrap gap-x-8 gap-y-4">
-              <div className="bg-slate-800/50 backdrop-blur-sm px-5 py-4 rounded-2xl border border-slate-700/50 flex-1 min-w-[140px]">
-                <p className="text-xs font-bold text-slate-400 mb-1 tracking-wider uppercase">Đã chi tiêu</p>
-                <p className={`text-2xl font-bold ${getTextColor(totalPercentage)} tracking-tight`}>
-                  {formatCurrency(totalSpent)}
-                </p>
-              </div>
-              <div className="bg-slate-800/50 backdrop-blur-sm px-5 py-4 rounded-2xl border border-slate-700/50 flex-1 min-w-[140px]">
-                <p className="text-xs font-bold text-slate-400 mb-1 tracking-wider uppercase">Tổng giới hạn</p>
-                <p className="text-2xl font-bold text-white tracking-tight">{formatCurrency(totalLimit)}</p>
-              </div>
-              <div className="bg-slate-800/50 backdrop-blur-sm px-5 py-4 rounded-2xl border border-slate-700/50 flex-1 min-w-[140px]">
-                <p className="text-xs font-bold text-slate-400 mb-1 tracking-wider uppercase">Còn lại</p>
-                <p className="text-2xl font-bold text-slate-300 tracking-tight">{formatCurrency(Math.max(totalLimit - totalSpent, 0))}</p>
-              </div>
-            </div>
+  const limit = query.data?.reduce((sum, budget) => sum + budget.limitAmount, 0) ?? 0;
+  const spent = query.data?.reduce((sum, budget) => sum + budget.spentAmount, 0) ?? 0;
+  return <div className="space-y-6">
+    <header className="flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-2xl font-bold tracking-tight">Ngân sách</h1><p className="mt-1 text-sm text-slate-600">Đặt giới hạn và biết khi nào cần điều chỉnh chi tiêu.</p></div>
+      <div className="flex items-center gap-2"><button aria-label="Tháng trước" className="app-secondary px-3" disabled={copy.isPending} onClick={() => setDate(new Date(year, month - 2, 1))}><ChevronLeft className="h-4 w-4" /></button><span className="min-w-28 text-center text-sm font-bold">Tháng {month}/{year}</span><button aria-label="Tháng sau" className="app-secondary px-3" disabled={copy.isPending} onClick={() => setDate(new Date(year, month, 1))}><ChevronRight className="h-4 w-4" /></button></div>
+    </header>
+    <div className="flex flex-wrap gap-2"><button className="app-primary" onClick={() => { setEditing(null); setFormOpen(true); }}><Plus className="h-4 w-4" />Tạo ngân sách</button>{query.data?.length === 0 && <button className="app-secondary" disabled={copy.isPending} onClick={() => copy.mutate()}><Copy className="h-4 w-4" />{copy.isPending ? 'Đang sao chép…' : 'Sao chép tháng trước'}</button>}</div>
+    {query.isLoading ? <LoadingState /> : query.error ? <ErrorState message="Không tải được ngân sách tháng này." onRetry={() => void query.refetch()} /> : !query.data?.length ? <section className="app-panel py-12 text-center"><h2 className="font-bold">Chưa lập ngân sách tháng {month}/{year}</h2><p className="mt-2 text-sm text-slate-600">Tạo ngân sách theo danh mục hoặc sao chép từ tháng trước.</p></section> : <>
+      <section aria-label="Tổng hợp ngân sách" className="grid gap-3 sm:grid-cols-3">{[{ label: 'Tổng giới hạn', value: limit }, { label: 'Đã chi trong các danh mục', value: spent }, { label: spent > limit ? 'Đã vượt ngân sách' : 'Còn lại', value: Math.abs(limit - spent) }].map(item => <div key={item.label} className="app-panel"><p className="text-sm text-slate-600">{item.label}</p><p className={`mt-2 break-words text-2xl font-bold tabular-nums ${item.label === 'Đã vượt ngân sách' ? 'text-red-700' : 'text-slate-900'}`}>{formatCurrency(item.value)}</p></div>)}</section>
+      <p className="text-xs text-slate-600">Chỉ tính chi tiêu thuộc các danh mục đã lập ngân sách.</p>
+      <section aria-label="Ngân sách theo danh mục" className="space-y-3">{query.data.map(budget => {
+        const remaining = budget.limitAmount - budget.spentAmount;
+        const percent = budget.limitAmount > 0 ? budget.spentAmount / budget.limitAmount * 100 : 0;
+        const state = remaining < 0 ? `Vượt ${formatCurrency(-remaining)}` : percent >= 85 ? `Sắp chạm giới hạn · còn ${formatCurrency(remaining)}` : `Còn ${formatCurrency(remaining)}`;
+        return <article key={budget.id} className="app-panel space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-bold">{budget.category.name}</h2><p className={`mt-1 text-sm ${remaining < 0 ? 'font-semibold text-red-700' : percent >= 85 ? 'text-amber-800' : 'text-slate-600'}`}>{state}</p></div>
+            <div className="flex gap-1"><button aria-label={`Sửa ngân sách ${budget.category.name}`} className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-slate-100" onClick={() => { setEditing(budget); setFormOpen(true); }}><Pencil className="h-4 w-4" /></button><button aria-label={`Xóa ngân sách ${budget.category.name}`} className="flex h-11 w-11 items-center justify-center rounded-xl text-red-700 hover:bg-red-50" onClick={() => setDeleting(budget)}><Trash2 className="h-4 w-4" /></button></div>
           </div>
-
-          {/* Circle Progress */}
-          <div className="relative w-36 h-36 flex-shrink-0 flex items-center justify-center bg-slate-800/50 rounded-full border border-slate-700/50 shadow-inner p-2">
-            <svg className="w-full h-full -rotate-90 drop-shadow-md" viewBox="0 0 36 36">
-              <path
-                className="text-slate-800"
-                strokeWidth="3.5"
-                stroke="currentColor"
-                fill="none"
-                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-              />
-              <path
-                className={`${getProgressColor(totalPercentage).replace('bg-', 'text-')} transition-all duration-1000 ease-out`}
-                strokeWidth="3.5"
-                strokeDasharray={`${Math.min(totalPercentage, 100)}, 100`}
-                strokeLinecap="round"
-                stroke="currentColor"
-                fill="none"
-                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-              />
-            </svg>
-            <div className="absolute flex flex-col items-center justify-center">
-              <span className={`text-2xl font-bold ${getTextColor(totalPercentage)} tracking-tighter drop-shadow-sm`}>
-                {Math.round(totalPercentage)}%
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Action Bar */}
-      <div className="flex justify-between items-center">
-        <h3 className="text-xl font-bold text-slate-900 tracking-tight">Chi tiết theo Danh mục</h3>
-        <div className="flex gap-3">
-          {budgets?.length === 0 && (
-            <button 
-              onClick={() => copyMutation.mutate()}
-              disabled={copyMutation.isPending}
-              className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl font-bold hover:bg-slate-50 transition-colors shadow-sm disabled:opacity-70"
-            >
-              {copyMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Copy className="w-4 h-4" />}
-              <span className="hidden sm:inline">Sao chép tháng trước</span>
-            </button>
-          )}
-          <button 
-            onClick={() => {
-              setEditingBudget(null);
-              setIsFormOpen(true);
-            }}
-            className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-yellow-500 rounded-xl font-bold hover:bg-slate-800 transition-all shadow-md shadow-slate-900/10 hover:scale-105 active:scale-95"
-          >
-            <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">Tạo ngân sách</span>
-          </button>
-        </div>
-      </div>
-
-      {/* States */}
-      {isLoading && (
-        <div className="space-y-4">
-          {[1, 2, 3].map(i => (
-            <div key={i} className="h-24 rounded-2xl bg-gray-100 animate-pulse border border-gray-50"></div>
-          ))}
-        </div>
-      )}
-
-      {error && (
-        <div className="bg-red-50 text-red-600 p-4 rounded-xl flex items-center gap-3 border border-red-100">
-          <AlertCircle className="w-5 h-5" />
-          <p className="text-sm font-medium">Không thể tải dữ liệu ngân sách. Vui lòng thử lại sau.</p>
-        </div>
-      )}
-
-      {/* Empty State */}
-      {!isLoading && !error && budgets?.length === 0 && (
-        <div className="text-center py-20 bg-white rounded-3xl border border-slate-200 shadow-sm">
-          <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto text-slate-300 mb-5 shadow-inner">
-            <Target className="w-10 h-10" />
-          </div>
-          <h3 className="text-xl font-bold text-slate-900 mb-2 tracking-tight">Chưa có ngân sách nào</h3>
-          <p className="text-sm font-medium text-slate-500 mb-8 max-w-sm mx-auto">Tạo ngân sách cho các danh mục chi tiêu để dễ dàng kiểm soát tài chính của bạn trong tháng này.</p>
-          <button 
-            onClick={() => {
-              setEditingBudget(null);
-              setIsFormOpen(true);
-            }}
-            className="text-slate-900 font-bold text-sm bg-yellow-500 hover:bg-yellow-400 px-6 py-3 rounded-xl shadow-sm transition-all hover:scale-105 active:scale-95"
-          >
-            Tạo ngân sách đầu tiên
-          </button>
-        </div>
-      )}
-
-      {/* Budget List */}
-      <div className="grid grid-cols-1 gap-4">
-        {budgets?.map((budget) => {
-          const Icon = getCategoryIcon(budget.category.icon);
-          const isOverLimit = budget.percentage > 100;
-          
-          return (
-            <div key={budget.id} className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition-all relative group">
-              <div className="flex items-center justify-between mb-5">
-                <div className="flex items-center gap-4">
-                  <div 
-                    className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm border border-slate-100 group-hover:scale-105 transition-transform"
-                    style={{ backgroundColor: `${budget.category.color}15`, color: budget.category.color }}
-                  >
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-slate-900 text-lg tracking-tight">{budget.category.name}</h4>
-                    <p className="text-xs text-slate-500 font-medium mt-0.5">
-                      Đã dùng <span className="text-slate-700">{formatCurrency(budget.spentAmount)}</span> / {formatCurrency(budget.limitAmount)}
-                    </p>
-                  </div>
-                </div>
-                
-                <div className="relative">
-                  <button 
-                    onClick={() => setDropdownOpen(dropdownOpen === budget.id ? null : budget.id)}
-                    className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-700 transition-colors"
-                  >
-                    <MoreHorizontal className="w-5 h-5" />
-                  </button>
-                  
-                  {dropdownOpen === budget.id && (
-                    <>
-                      <div className="fixed inset-0 z-10" onClick={() => setDropdownOpen(null)}></div>
-                      <div className="absolute right-0 mt-2 w-36 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-20 animate-in fade-in zoom-in-95">
-                        <button 
-                          onClick={() => {
-                            setEditingBudget(budget);
-                            setIsFormOpen(true);
-                            setDropdownOpen(null);
-                          }}
-                          className="w-full px-4 py-2.5 text-sm font-medium text-left text-slate-700 hover:bg-slate-50 flex items-center gap-3"
-                        >
-                          <Pencil className="w-4 h-4 text-slate-400" /> Sửa
-                        </button>
-                        <button 
-                          onClick={() => {
-                            setDeletingBudget(budget);
-                            setIsDeleteDialogOpen(true);
-                            setDropdownOpen(null);
-                          }}
-                          className="w-full px-4 py-2.5 text-sm font-medium text-left text-red-600 hover:bg-red-50 flex items-center gap-3"
-                        >
-                          <Trash2 className="w-4 h-4" /> Xóa
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Progress Bar */}
-              <div>
-                <div className="flex justify-between text-xs font-bold mb-2">
-                  <span className={getTextColor(budget.percentage)}>
-                    {Math.round(budget.percentage)}%
-                  </span>
-                  <span className={isOverLimit ? 'text-red-500' : 'text-slate-500'}>
-                    {isOverLimit ? `Vượt quá ${formatCurrency(budget.spentAmount - budget.limitAmount)}` : `Còn lại ${formatCurrency(budget.remainingAmount)}`}
-                  </span>
-                </div>
-                <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden shadow-inner">
-                  <div 
-                    className={`h-3 rounded-full transition-all duration-1000 ease-out ${getProgressColor(budget.percentage)}`}
-                    style={{ width: `${Math.min(budget.percentage, 100)}%` }}
-                  ></div>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <BudgetFormModal 
-        isOpen={isFormOpen} 
-        onClose={() => setIsFormOpen(false)} 
-        month={selectedMonth}
-        year={selectedYear}
-        editingBudget={editingBudget}
-      />
-      
-      <DeleteBudgetDialog 
-        isOpen={isDeleteDialogOpen}
-        onClose={() => setIsDeleteDialogOpen(false)}
-        budget={deletingBudget}
-        month={selectedMonth}
-        year={selectedYear}
-      />
-    </div>
-  );
+          <div className="h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={`Mức sử dụng ngân sách ${budget.category.name}`} aria-valuenow={Math.min(Math.round(percent), 100)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={`${Math.round(percent)}% đã sử dụng`}><div className={`h-full rounded-full ${percent >= 100 ? 'bg-red-600' : percent >= 85 ? 'bg-amber-500' : 'bg-emerald-600'}`} style={{ width: `${Math.min(Math.max(percent, 0), 100)}%` }} /></div>
+          <div className="flex flex-wrap justify-between gap-2 text-xs text-slate-600"><span className="tabular-nums">Đã chi {formatCurrency(budget.spentAmount)} / {formatCurrency(budget.limitAmount)}</span><Link href={`${transactionsForMonth(month, year, 2)}&categoryId=${encodeURIComponent(budget.category.id)}`} className="font-semibold underline underline-offset-4">Xem giao dịch →</Link></div>
+        </article>;
+      })}</section>
+    </>}
+    <BudgetFormModal isOpen={formOpen} onClose={() => setFormOpen(false)} month={month} year={year} editingBudget={editing} />
+    <DeleteBudgetDialog isOpen={!!deleting} budget={deleting} onClose={() => setDeleting(null)} month={month} year={year} />
+  </div>;
 }

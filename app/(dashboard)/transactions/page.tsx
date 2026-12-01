@@ -3,8 +3,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { Transaction, transactionService } from '@/services/transactions.service';
 import { accountService } from '@/services/accounts.service';
+import { categoryService } from '@/services/categories.service';
 import { formatCurrency } from '@/lib/utils';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { LoadingState } from '@/components/ui/QueryState';
 import { CreateTransactionModal } from '@/components/transactions/CreateTransactionModal';
 import { CancelTransactionDialog } from '@/components/transactions/CancelTransactionDialog';
 import { Plus, ArrowDownRight, ArrowUpRight, ArrowRightLeft, Search, Wallet, MoreHorizontal, Undo2, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
@@ -45,23 +48,34 @@ function TransactionActions({ transaction, onCancel }: { transaction: Transactio
 }
 
 export default function TransactionsPage() {
+  return <Suspense fallback={<LoadingState />}><TransactionRoute /></Suspense>;
+}
+
+function TransactionRoute() {
+  const params = useSearchParams();
+  return <TransactionsContent key={params.toString()} initial={params} />;
+}
+
+function TransactionsContent({ initial }: { initial: { get: (key: string) => string | null } }) {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [cancelTransaction, setCancelTransaction] = useState<Transaction | null>(null);
-  const [type, setType] = useState<number>();
-  const [search, setSearch] = useState('');
+  const [type, setType] = useState<number | undefined>([1, 2, 3].includes(Number(initial.get('type'))) ? Number(initial.get('type')) : undefined);
+  const [search, setSearch] = useState(initial.get('search') || '');
   const [accountId, setAccountId] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [categoryId, setCategoryId] = useState(initial.get('categoryId') || '');
+  const [from, setFrom] = useState(initial.get('from') || '');
+  const [to, setTo] = useState(initial.get('to') || '');
   const [page, setPage] = useState(1);
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(!!initial.get('from') || !!initial.get('to') || !!initial.get('categoryId'));
   const invalidDates = !!from && !!to && from > to;
-  const hasFilters = !!search || !!accountId || !!from || !!to || type !== undefined;
+  const hasFilters = !!search || !!accountId || !!categoryId || !!from || !!to || type !== undefined;
   const filter = { page, pageSize: PAGE_SIZE, type, search: search.trim() || undefined,
-    accountId: accountId || undefined, from: from || undefined, to: to ? `${to}T23:59:59.9999999` : undefined };
+    accountId: accountId || undefined, categoryId: categoryId || undefined, from: from || undefined, to: to ? `${to}T23:59:59.9999999` : undefined };
   const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: ['transactions', filter], queryFn: () => transactionService.getTransactions(filter), enabled: !invalidDates,
   });
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: accountService.getAccounts });
+  const categories = useQuery({ queryKey: ['categories'], queryFn: () => categoryService.getCategories() });
   const total = data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const visiblePage = Math.min(page, pages);
@@ -71,7 +85,7 @@ export default function TransactionsPage() {
     const key = format(new Date(tx.transactionDate), 'yyyy-MM-dd');
     groups.set(key, [...(groups.get(key) ?? []), tx]);
   }
-  function reset() { setSearch(''); setAccountId(''); setFrom(''); setTo(''); setType(undefined); setPage(1); }
+  function reset() { setSearch(''); setAccountId(''); setCategoryId(''); setFrom(''); setTo(''); setType(undefined); setPage(1); }
 
   return <div className="space-y-6 pb-8 selection:bg-yellow-200 selection:text-slate-950">
     <header className="flex flex-wrap items-center justify-between gap-4">
@@ -94,17 +108,24 @@ export default function TransactionsPage() {
           <input aria-label="Tìm nội dung giao dịch" placeholder="Tìm nội dung giao dịch…" value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} className={`${control} pl-10`} />
         </div>
         <button onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters} aria-controls="transaction-filters"
-          className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold ${focus} ${showFilters || accountId || from || to ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'}`}>
+          className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold ${focus} ${showFilters || accountId || categoryId || from || to ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'}`}>
           <SlidersHorizontal className="h-4 w-4" />Bộ lọc
-          {!![accountId, from, to].filter(Boolean).length && <span>({[accountId, from, to].filter(Boolean).length})</span>}
+          {!![accountId, categoryId, from, to].filter(Boolean).length && <span>({[accountId, categoryId, from, to].filter(Boolean).length})</span>}
         </button>
       </div>
       <div id="transaction-filters" hidden={!showFilters}>
-        <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3">
+        <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="min-w-0 space-y-1.5 text-xs font-semibold text-slate-600">Tài khoản
             <select aria-label="Tài khoản" value={accountId} onChange={event => { setAccountId(event.target.value); setPage(1); }} className={control}>
               <option value="">Tất cả tài khoản</option>
               {accounts.data?.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
+            </select>
+          </label>
+          <label className="min-w-0 space-y-1.5 text-xs font-semibold text-slate-600">Danh mục
+            <select aria-label="Danh mục" value={categoryId} onChange={event => { setCategoryId(event.target.value); setPage(1); }} className={control}>
+              <option value="">Tất cả danh mục</option>
+              {categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+              {categoryId && !categories.data?.some(category => category.id === categoryId) && <option value={categoryId}>Danh mục đã chọn</option>}
             </select>
           </label>
           <label className="min-w-0 space-y-1.5 text-xs font-semibold text-slate-600">Từ ngày

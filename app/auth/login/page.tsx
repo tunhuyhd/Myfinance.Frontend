@@ -11,6 +11,7 @@ import { api } from '@/services/api';
 import { authService } from '@/services/auth.service';
 import { useAuthStore } from '@/store/auth.store';
 import { Loader2 } from 'lucide-react';
+import { errorMessage } from '@/lib/error-message';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Vui lòng nhập tên đăng nhập'),
@@ -24,6 +25,7 @@ export default function LoginPage() {
   const setAuth = useAuthStore((state) => state.setAuth);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const [isLoading, setIsLoading] = useState(false);
+  const [loginError, setLoginError] = useState('');
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -42,6 +44,7 @@ export default function LoginPage() {
   const onSubmit = async (data: LoginFormValues) => {
     try {
       setIsLoading(true);
+      setLoginError('');
       const response = await api.post('/Auth/login', data);
       const { token, refreshToken, username, userId } = response.data;
       
@@ -61,8 +64,8 @@ export default function LoginPage() {
       
       toast.success('Đăng nhập thành công!');
       router.push('/');
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Đăng nhập thất bại. Vui lòng thử lại.');
+    } catch (error: unknown) {
+      setLoginError(errorMessage(error, 'Đăng nhập thất bại. Kiểm tra thông tin hoặc thử lại.'));
     } finally {
       setIsLoading(false);
     }
@@ -76,12 +79,15 @@ export default function LoginPage() {
       <h2 className="text-2xl font-bold tracking-tight text-slate-900 mb-6 text-center">Đăng nhập</h2>
       
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        {loginError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{loginError}</p>}
         <div>
           <label className="block text-sm font-bold text-slate-700 mb-1.5">
             Tên đăng nhập
           </label>
           <input
             {...register('username')}
+            aria-label="Tên đăng nhập"
+            autoComplete="username"
             type="text"
             className={`w-full px-4 py-2.5 rounded-xl border ${
               errors.username ? 'border-red-300 focus:ring-red-500 bg-red-50' : 'border-slate-200 focus:border-slate-900 focus:ring-slate-900/20 bg-slate-50'
@@ -99,6 +105,8 @@ export default function LoginPage() {
           </label>
           <input
             {...register('password')}
+            aria-label="Mật khẩu"
+            autoComplete="current-password"
             type="password"
             className={`w-full px-4 py-2.5 rounded-xl border ${
               errors.password ? 'border-red-300 focus:ring-red-500 bg-red-50' : 'border-slate-200 focus:border-slate-900 focus:ring-slate-900/20 bg-slate-50'

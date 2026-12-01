@@ -1,15 +1,17 @@
 'use client';
 
+import { errorMessage } from '@/lib/error-message';
+import { Modal } from '@/components/ui/Modal';
+
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { budgetService, CreateBudgetRequest, Budget, UpdateBudgetRequest } from '@/services/budgets.service';
+import { budgetService, Budget } from '@/services/budgets.service';
 import { categoryService } from '@/services/categories.service';
 import { toast } from 'sonner';
 import { X, Loader2, Target } from 'lucide-react';
 import { useEffect } from 'react';
-import { getCategoryIcon } from '@/constants/categories';
 
 const budgetSchema = z.object({
   categoryId: z.string().min(1, 'Vui lòng chọn danh mục'),
@@ -29,7 +31,7 @@ interface Props {
 export function BudgetFormModal({ isOpen, onClose, month, year, editingBudget }: Props) {
   const queryClient = useQueryClient();
   
-  const { register, handleSubmit, formState: { errors }, reset, watch, setValue } = useForm<FormValues>({
+  const { register, handleSubmit, formState: { errors, isDirty }, reset } = useForm<FormValues>({
     resolver: zodResolver(budgetSchema),
     defaultValues: {
       categoryId: '',
@@ -77,8 +79,8 @@ export function BudgetFormModal({ isOpen, onClose, month, year, editingBudget }:
       queryClient.invalidateQueries({ queryKey: ['budgets', month, year] });
       onClose();
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Có lỗi xảy ra, vui lòng thử lại.');
+    onError: (error: unknown) => {
+      toast.error(errorMessage(error, 'Có lỗi xảy ra, vui lòng thử lại.'));
     }
   });
 
@@ -86,16 +88,15 @@ export function BudgetFormModal({ isOpen, onClose, month, year, editingBudget }:
     mutation.mutate(data);
   };
 
+  function requestClose() {
+    if (!mutation.isPending && (!isDirty || window.confirm('Bạn có thay đổi chưa lưu. Đóng và bỏ các thay đổi này?'))) onClose();
+  }
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div 
-        className="absolute inset-0 bg-gray-900/40 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-      ></div>
-      
-      <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
+    <Modal title={editingBudget ? 'Sửa ngân sách' : 'Tạo ngân sách'} onClose={requestClose} busy={mutation.isPending}>
+<div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
         <div className="flex items-center justify-between p-6 border-b border-slate-100">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center">
@@ -106,7 +107,7 @@ export function BudgetFormModal({ isOpen, onClose, month, year, editingBudget }:
             </h2>
           </div>
           <button 
-            onClick={onClose}
+            onClick={requestClose} disabled={mutation.isPending} aria-label="Đóng biểu mẫu"
             className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-2 rounded-xl transition-colors"
           >
             <X className="w-5 h-5" />
@@ -120,7 +121,7 @@ export function BudgetFormModal({ isOpen, onClose, month, year, editingBudget }:
             </label>
             <div className="relative">
               <select
-                {...register('categoryId')}
+                aria-label="Danh mục chi tiêu" {...register('categoryId')}
                 disabled={!!editingBudget}
                 className={`w-full pl-4 pr-10 py-3 rounded-xl border ${
                   errors.categoryId ? 'border-red-300 ring-1 ring-red-500 bg-red-50' : 'border-slate-200 bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/20'
@@ -143,7 +144,7 @@ export function BudgetFormModal({ isOpen, onClose, month, year, editingBudget }:
             </label>
             <div className="relative">
               <input
-                {...register('limitAmount', { valueAsNumber: true })}
+                aria-label="Giới hạn chi tiêu" {...register('limitAmount', { valueAsNumber: true })}
                 type="number"
                 placeholder="0"
                 className={`w-full px-4 py-3 rounded-xl border font-bold text-lg text-slate-900 ${
@@ -158,7 +159,7 @@ export function BudgetFormModal({ isOpen, onClose, month, year, editingBudget }:
           <div className="pt-5 flex gap-3 border-t border-slate-100">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose} disabled={mutation.isPending} aria-label="Đóng biểu mẫu"
               className="flex-1 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
             >
               Hủy
@@ -173,6 +174,6 @@ export function BudgetFormModal({ isOpen, onClose, month, year, editingBudget }:
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

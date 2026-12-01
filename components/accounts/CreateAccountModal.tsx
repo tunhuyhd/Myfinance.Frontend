@@ -1,6 +1,9 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { errorMessage } from '@/lib/error-message';
+import { Modal } from '@/components/ui/Modal';
+
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -49,7 +52,7 @@ const COLORS = [
 export function CreateAccountModal({ isOpen, onClose }: Props) {
   const queryClient = useQueryClient();
   
-  const { register, handleSubmit, formState: { errors }, reset, watch, setValue } = useForm<z.input<typeof createAccountSchema>, unknown, FormValues>({
+  const { register, handleSubmit, formState: { errors, isDirty }, reset, control, setValue } = useForm<z.input<typeof createAccountSchema>, unknown, FormValues>({
     resolver: zodResolver(createAccountSchema),
     defaultValues: {
       currency: 'VND',
@@ -60,7 +63,7 @@ export function CreateAccountModal({ isOpen, onClose }: Props) {
     }
   });
 
-  const selectedColor = watch('color');
+  const selectedColor = useWatch({ control, name: 'color' });
 
   // Reset form when modal opens
   useEffect(() => {
@@ -74,10 +77,11 @@ export function CreateAccountModal({ isOpen, onClose }: Props) {
     onSuccess: () => {
       toast.success('Thêm tài khoản thành công!');
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboardSummary'] });
       onClose();
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Có lỗi xảy ra, vui lòng thử lại.');
+    onError: (error: unknown) => {
+      toast.error(errorMessage(error, 'Có lỗi xảy ra, vui lòng thử lại.'));
     }
   });
 
@@ -94,22 +98,19 @@ export function CreateAccountModal({ isOpen, onClose }: Props) {
     mutation.mutate(requestData);
   };
 
+  function requestClose() {
+    if (!mutation.isPending && (!isDirty || window.confirm('Bạn có thay đổi chưa lưu. Đóng và bỏ các thay đổi này?'))) onClose();
+  }
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div 
-        className="absolute inset-0 bg-gray-900/40 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-      ></div>
-      
-      {/* Modal Content */}
-      <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
+    <Modal title="Thêm tài khoản" onClose={requestClose} busy={mutation.isPending}>
+<div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
         <div className="flex items-center justify-between p-6 border-b border-slate-100">
           <h2 className="text-xl font-bold text-slate-900 tracking-tight">Thêm tài khoản mới</h2>
           <button 
-            onClick={onClose}
+            onClick={requestClose} disabled={mutation.isPending} aria-label="Đóng biểu mẫu"
             className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-2 rounded-xl transition-colors"
           >
             <X className="w-5 h-5" />
@@ -122,7 +123,7 @@ export function CreateAccountModal({ isOpen, onClose }: Props) {
               Tên tài khoản
             </label>
             <input
-              {...register('name')}
+              aria-label="Tên" {...register('name')}
               type="text"
               placeholder="VD: Ví tiền mặt, VCB cá nhân..."
               className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/20 outline-none transition-all font-medium"
@@ -136,7 +137,7 @@ export function CreateAccountModal({ isOpen, onClose }: Props) {
                 Loại tài khoản
               </label>
               <select
-                {...register('accountType')}
+                aria-label="Loại tài khoản" {...register('accountType')}
                 className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/20 outline-none transition-all font-medium"
               >
                 <option value="">Chọn loại</option>
@@ -152,7 +153,7 @@ export function CreateAccountModal({ isOpen, onClose }: Props) {
                 Số dư ban đầu
               </label>
               <input
-                {...register('initialBalance')}
+                aria-label="Số dư ban đầu" {...register('initialBalance')}
                 type="number"
                 placeholder="0"
                 className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/20 outline-none transition-all font-medium"
@@ -170,7 +171,7 @@ export function CreateAccountModal({ isOpen, onClose }: Props) {
                 <button
                   key={color}
                   type="button"
-                  onClick={() => setValue('color', color)}
+                  onClick={() => setValue('color', color, { shouldDirty: true })}
                   className={`w-9 h-9 rounded-full shadow-sm ring-2 ring-offset-2 transition-all ${
                     selectedColor === color ? 'ring-slate-900 scale-110' : 'ring-transparent hover:scale-105'
                   }`}
@@ -195,7 +196,7 @@ export function CreateAccountModal({ isOpen, onClose }: Props) {
           <div className="pt-5 flex gap-3 border-t border-slate-100 mt-6">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose} disabled={mutation.isPending} aria-label="Đóng biểu mẫu"
               className="flex-1 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
             >
               Hủy
@@ -210,6 +211,6 @@ export function CreateAccountModal({ isOpen, onClose }: Props) {
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

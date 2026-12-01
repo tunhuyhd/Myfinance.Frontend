@@ -1,6 +1,9 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { errorMessage } from '@/lib/error-message';
+import { Modal } from '@/components/ui/Modal';
+
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -39,10 +42,10 @@ export function CategoryFormModal({ isOpen, onClose, type, editingCategory }: Ca
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
     reset,
     setValue,
-    watch,
+    control,
   } = useForm<FormValues>({
     resolver: zodResolver(categorySchema),
     defaultValues: {
@@ -53,8 +56,8 @@ export function CategoryFormModal({ isOpen, onClose, type, editingCategory }: Ca
     },
   });
 
-  const selectedIcon = watch('icon');
-  const selectedColor = watch('color');
+  const selectedIcon = useWatch({ control, name: 'icon' });
+  const selectedColor = useWatch({ control, name: 'color' });
 
   useEffect(() => {
     if (isOpen) {
@@ -88,8 +91,8 @@ export function CategoryFormModal({ isOpen, onClose, type, editingCategory }: Ca
       toast.success(isEditing ? 'Cập nhật danh mục thành công!' : 'Thêm danh mục thành công!');
       onClose();
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Có lỗi xảy ra!');
+    onError: (error: unknown) => {
+      toast.error(errorMessage(error, 'Có lỗi xảy ra!'));
     },
   });
 
@@ -97,17 +100,21 @@ export function CategoryFormModal({ isOpen, onClose, type, editingCategory }: Ca
     mutation.mutate(data);
   };
 
+  function requestClose() {
+    if (!mutation.isPending && (!isDirty || window.confirm('Bạn có thay đổi chưa lưu. Đóng và bỏ các thay đổi này?'))) onClose();
+  }
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm">
+    <Modal title="Danh mục" onClose={requestClose} busy={mutation.isPending}>
       <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
         <div className="flex items-center justify-between p-6 border-b border-slate-100">
           <h2 className="text-xl font-bold text-slate-900 tracking-tight">
             {isEditing ? 'Sửa Danh mục' : 'Thêm Danh mục'}
           </h2>
           <button
-            onClick={onClose}
+            onClick={requestClose} disabled={mutation.isPending} aria-label="Đóng biểu mẫu"
             className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
           >
             <X className="w-5 h-5" />
@@ -120,7 +127,7 @@ export function CategoryFormModal({ isOpen, onClose, type, editingCategory }: Ca
               Tên danh mục
             </label>
             <input
-              {...register('name')}
+              aria-label="Tên" {...register('name')}
               type="text"
               placeholder="VD: Ăn uống, Lương..."
               className={`w-full px-4 py-3 rounded-xl border bg-slate-50 focus:bg-white ${
@@ -141,7 +148,7 @@ export function CategoryFormModal({ isOpen, onClose, type, editingCategory }: Ca
                 <button
                   key={color}
                   type="button"
-                  onClick={() => setValue('color', color)}
+                  onClick={() => setValue('color', color, { shouldDirty: true })}
                   className={`w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-110 ${
                     selectedColor === color ? 'ring-2 ring-offset-2 ring-gray-900 scale-110' : ''
                   }`}
@@ -168,7 +175,7 @@ export function CategoryFormModal({ isOpen, onClose, type, editingCategory }: Ca
                   <button
                     key={iconName}
                     type="button"
-                    onClick={() => setValue('icon', iconName)}
+                    onClick={() => setValue('icon', iconName, { shouldDirty: true })}
                     className={`aspect-square flex items-center justify-center rounded-xl transition-all ${
                       isSelected 
                         ? 'bg-gray-900 text-white shadow-md' 
@@ -188,7 +195,7 @@ export function CategoryFormModal({ isOpen, onClose, type, editingCategory }: Ca
           <div className="flex justify-end gap-3 pt-5 border-t border-slate-100">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose} disabled={mutation.isPending} aria-label="Đóng biểu mẫu"
               className="px-6 py-3 text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
             >
               Hủy
@@ -204,6 +211,6 @@ export function CategoryFormModal({ isOpen, onClose, type, editingCategory }: Ca
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

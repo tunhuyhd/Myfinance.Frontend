@@ -81,15 +81,7 @@ export function Sidebar() {
         )}
       </nav>
       
-      <div className="p-4 border-t border-slate-800/50">
-        <div className="bg-slate-800/50 border border-slate-700/50 p-4 rounded-2xl backdrop-blur-sm">
-          <p className="text-sm font-medium text-slate-200">Nâng cấp Pro</p>
-          <p className="text-xs text-slate-400 mt-1 mb-3">Mở khóa tính năng báo cáo chuyên sâu</p>
-          <button className="w-full text-xs bg-gradient-to-r from-yellow-600 to-yellow-500 text-white py-2 rounded-lg font-medium shadow-sm hover:from-yellow-500 hover:to-yellow-400 transition-all duration-300">
-            Khám phá ngay
-          </button>
-        </div>
-      </div>
+
     </div>
   );
 }

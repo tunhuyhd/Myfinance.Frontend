@@ -3,7 +3,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { accountService, Account } from '@/services/accounts.service';
 import { toast } from 'sonner';
-import { Loader2, AlertTriangle, X } from 'lucide-react';
+import { Loader2, AlertTriangle } from 'lucide-react';
+import { Modal } from '@/components/ui/Modal';
+import { errorMessage } from '@/lib/error-message';
 
 interface DeleteAccountDialogProps {
   isOpen: boolean;
@@ -18,25 +20,28 @@ export function DeleteAccountDialog({ isOpen, onClose, account }: DeleteAccountD
     mutationFn: () => accountService.deleteAccount(account!.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      for (const key of ['dashboardSummary', 'transactions', 'account-transactions', 'budgets', 'reports', 'monthlyReports']) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
       toast.success('Xóa tài khoản thành công!');
       onClose();
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Có lỗi xảy ra khi xóa!');
+    onError: (error: unknown) => {
+      toast.error(errorMessage(error, 'Có lỗi xảy ra khi xóa!'));
     },
   });
 
   if (!isOpen || !account) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm">
+    <Modal title="Xóa tài khoản" onClose={onClose} busy={mutation.isPending}>
       <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
         <div className="p-6 text-center">
           <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-6">
             <AlertTriangle className="h-8 w-8 text-red-600" />
           </div>
           <h3 className="text-xl font-bold text-slate-900 tracking-tight mb-2">
-            Xóa ví "{account.name}"?
+            Xóa ví “{account.name}”?
           </h3>
           <p className="text-sm font-medium text-slate-500 mb-6">
             Hành động này sẽ xóa hoàn toàn ví của bạn. Tất cả các giao dịch thu/chi liên quan đến ví này cũng có thể bị mất. Bạn không thể hoàn tác hành động này.
@@ -64,6 +69,6 @@ export function DeleteAccountDialog({ isOpen, onClose, account }: DeleteAccountD
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

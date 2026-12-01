@@ -1,12 +1,15 @@
 'use client';
 
+import { errorMessage } from '@/lib/error-message';
+import { Modal } from '@/components/ui/Modal';
+
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { savingsService, SavingsGoal } from '@/services/savings.service';
 import { toast } from 'sonner';
-import { X, Loader2, Plus, Sparkles } from 'lucide-react';
+import { Loader2, Plus, Sparkles } from 'lucide-react';
 import { useEffect } from 'react';
 import { formatCurrency } from '@/lib/utils';
 import confetti from 'canvas-confetti';
@@ -26,7 +29,7 @@ interface Props {
 export function AddFundsModal({ isOpen, onClose, goal }: Props) {
   const queryClient = useQueryClient();
   
-  const { register, handleSubmit, formState: { errors }, reset } = useForm<FormValues>({
+  const { register, handleSubmit, formState: { errors, isDirty }, reset } = useForm<FormValues>({
     resolver: zodResolver(addFundsSchema),
     defaultValues: { amount: 0 }
   });
@@ -38,6 +41,7 @@ export function AddFundsModal({ isOpen, onClose, goal }: Props) {
   }, [isOpen, reset]);
 
   const triggerConfetti = () => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const end = Date.now() + 2 * 1000;
     const colors = ['#bb0000', '#ffffff', '#10B981', '#F59E0B'];
 
@@ -75,8 +79,8 @@ export function AddFundsModal({ isOpen, onClose, goal }: Props) {
       queryClient.invalidateQueries({ queryKey: ['savingsGoals'] });
       onClose();
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Có lỗi xảy ra, vui lòng thử lại.');
+    onError: (error: unknown) => {
+      toast.error(errorMessage(error, 'Có lỗi xảy ra, vui lòng thử lại.'));
     }
   });
 
@@ -84,16 +88,15 @@ export function AddFundsModal({ isOpen, onClose, goal }: Props) {
     mutation.mutate(data);
   };
 
+  function requestClose() {
+    if (!mutation.isPending && (!isDirty || window.confirm('Bạn có thay đổi chưa lưu. Đóng và bỏ các thay đổi này?'))) onClose();
+  }
+
   if (!isOpen || !goal) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div 
-        className="absolute inset-0 bg-gray-900/40 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-      ></div>
-      
-      <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95 duration-200 p-6 text-center border border-slate-200">
+    <Modal title="Thêm tiền tiết kiệm" onClose={requestClose} busy={mutation.isPending}>
+<div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95 duration-200 p-6 text-center border border-slate-200">
         <div 
           className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm"
           style={{ backgroundColor: `${goal.color}15`, color: goal.color }}
@@ -111,7 +114,7 @@ export function AddFundsModal({ isOpen, onClose, goal }: Props) {
             </label>
             <div className="relative max-w-xs mx-auto">
               <input
-                {...register('amount', { valueAsNumber: true })}
+                aria-label="Số tiền" {...register('amount', { valueAsNumber: true })}
                 type="number"
                 placeholder="0"
                 className={`w-full px-4 py-3 rounded-xl border text-center font-bold text-2xl text-slate-900 bg-slate-50 focus:bg-white ${
@@ -131,7 +134,7 @@ export function AddFundsModal({ isOpen, onClose, goal }: Props) {
           <div className="flex gap-3">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose} disabled={mutation.isPending} aria-label="Đóng biểu mẫu"
               className="flex-1 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
             >
               Hủy
@@ -147,6 +150,6 @@ export function AddFundsModal({ isOpen, onClose, goal }: Props) {
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

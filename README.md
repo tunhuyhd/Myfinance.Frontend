@@ -34,10 +34,20 @@ npm run test:e2e:ui
 
 The runner starts Next.js on port 3100. Tests use a synthetic local session and
 intercept API calls; no backend, credentials, or real transactions are required.
-They verify cancellation and capture the current transaction list and confirmation
-dialog. PNG files are saved under `test-results/` and attached to the HTML report
+They cover login/retry, dashboard error recovery, repeated transaction entry,
+transfer payloads, account/budget/savings forms, report drill-down links,
+mobile navigation, filtering, pagination and cancellation. Captures include the
+dashboard, reports, accounts, budgets, savings and transaction dialogs.
+PNG files are saved under `test-results/` and attached to the HTML report
 in `playwright-report/`. Failures retain screenshots and traces.
 These captures document the current UI; pixel comparison baselines are not yet approved.
+
+The shared native `Modal` component contains keyboard focus, restores focus on
+close, and supports Escape. Forms ask before discarding unsaved edits and block
+closing during a save. Transaction entry remembers the last saved account per
+user on this device. Savings contributions are tracked independently and do not
+debit an account. Report links open transactions with the selected month/type;
+budget links also apply the category filter.
 
 ## Learn More
 
