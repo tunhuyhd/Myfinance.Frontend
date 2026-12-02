@@ -72,9 +72,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="bg-white rounded-3xl p-8 sm:p-10 shadow-2xl border border-slate-200 relative overflow-hidden">
+    <div className="auth-panel relative overflow-hidden">
       {/* Subtle top highlight */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900" />
       
       <h2 className="text-2xl font-bold tracking-tight text-slate-900 mb-6 text-center">Đăng nhập</h2>
       
@@ -121,7 +120,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full flex items-center justify-center py-3 px-4 border border-transparent rounded-xl shadow-md shadow-slate-900/10 text-sm font-bold text-yellow-500 bg-slate-900 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 disabled:opacity-70 disabled:cursor-not-allowed transition-all hover:scale-105 active:scale-95 mt-4"
+          className="w-full flex items-center justify-center py-3 px-4 border border-transparent rounded-xl shadow-md shadow-slate-900/10 text-sm font-bold text-[var(--on-brand)] bg-indigo-600 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 disabled:opacity-70 disabled:cursor-not-allowed transition-all hover:-translate-y-0.5 active:translate-y-0 mt-4"
         >
           {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Đăng nhập'}
         </button>

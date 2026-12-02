@@ -41,7 +41,7 @@ export function CancelTransactionDialog({ transaction, onClose }: {
         event.preventDefault();
         if (!mutation.isPending) onClose();
       }}
-      className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 backdrop:bg-slate-900/40"
+      className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 backdrop:bg-indigo-600/40"
     >
       <h2 id="cancel-transaction-title" className="text-xl font-bold">Hủy giao dịch?</h2>
       <p className="mt-3 break-words font-semibold">{transaction.description}</p>
@@ -62,7 +62,7 @@ export function CancelTransactionDialog({ transaction, onClose }: {
           Giữ giao dịch
         </button>
         <button disabled={mutation.isPending} onClick={() => mutation.mutate()}
-          className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:opacity-60">
+          className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-[var(--on-brand)] hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:opacity-60">
           {mutation.isPending && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />}
           {mutation.isPending ? 'Đang hủy…' : 'Hủy giao dịch'}
         </button>

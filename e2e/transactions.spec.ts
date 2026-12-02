@@ -1,3 +1,4 @@
+import { pick } from './select-helper';
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -97,7 +98,7 @@ test('search, type filter, date filter and pagination work', async ({ page }) =>
   await expect(page.getByRole('status').filter({ hasText: '1 giao dịch phù hợp' })).toBeVisible();
   await page.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
   await page.getByRole('button', { name: 'Bộ lọc', exact: true }).click();
-  await page.getByLabel('Tài khoản', { exact: true }).selectOption('e2e-account');
+  await pick(page, page.getByLabel('Tài khoản', { exact: true }), 'e2e-account');
   await page.getByLabel('Từ ngày', { exact: true }).fill('2026-11-29');
   await page.getByLabel('Đến ngày', { exact: true }).fill('2026-11-29');
   await expect(page.getByRole('status').filter({ hasText: '4 giao dịch phù hợp' })).toBeVisible();

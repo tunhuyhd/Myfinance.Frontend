@@ -1,5 +1,7 @@
 'use client';
 
+import { PageHeading } from '@/components/ui/PageHeading';
+
 import { useQuery } from '@tanstack/react-query';
 import { categoryService, Category } from '@/services/categories.service';
 import { useState } from 'react';
@@ -40,12 +42,12 @@ export default function CategoriesPage() {
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Quản lý Danh mục</h1>
+          <PageHeading>Quản lý Danh mục</PageHeading>
           <p className="text-sm font-medium text-slate-500 mt-1">Cá nhân hóa các danh mục thu chi của bạn</p>
         </div>
         <button 
           onClick={handleCreate}
-          className="bg-slate-900 text-yellow-500 px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-slate-800 shadow-md shadow-slate-900/10 transition-all flex items-center gap-2 border border-slate-700 hover:scale-105 active:scale-95"
+          className="bg-indigo-600 text-[var(--on-brand)] px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-indigo-700 shadow-md shadow-slate-900/10 transition-all flex items-center gap-2 border border-indigo-600 hover:scale-105 active:scale-95"
         >
           <Plus className="w-4 h-4" />
           <span>Thêm danh mục</span>
@@ -88,7 +90,7 @@ export default function CategoriesPage() {
       )}
 
       {!isLoading && !error && categories?.length === 0 && (
-        <div className="text-center py-20 bg-white rounded-3xl border border-slate-200 shadow-sm">
+        <div className="text-center py-20 bg-white rounded-2xl border border-slate-200 shadow-sm">
           <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto text-slate-300 mb-5 shadow-inner">
             <Tags className="w-10 h-10" />
           </div>
@@ -104,13 +106,14 @@ export default function CategoriesPage() {
 
       {!isLoading && !error && categories && categories.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
-          {categories.map((category) => {
+          {categories.map((category, index) => {
             const Icon = getCategoryIcon(category.icon);
             
             return (
               <div 
                 key={category.id} 
-                className="group relative bg-white p-5 rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden"
+                style={{ backgroundColor: ['var(--palette-f0eee5)', 'var(--palette-ddf5ed)', 'var(--palette-fff0e6)', 'var(--palette-edf3e9)', 'var(--palette-fce6ef)'][index % 5] }}
+                className="group relative bg-white p-5 rounded-2xl border border-slate-200 hover:shadow-md transition-all duration-300 hover:-translate-y-1 overflow-hidden"
               >
                 <div 
                   className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 shadow-sm group-hover:scale-110 transition-transform"
@@ -129,14 +132,14 @@ export default function CategoriesPage() {
                     <span>Mặc định</span>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-1 mt-2 text-xs font-bold text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-1 mt-2 text-xs font-bold text-slate-600 opacity-100 transition-opacity">
                     <span>Tùy chỉnh</span>
                   </div>
                 )}
 
                 {/* Actions (Only for custom categories) */}
                 {!category.isSystem && (
-                  <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity translate-x-4 group-hover:translate-x-0">
+                  <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-100 transition-opacity ">
                     <button 
                       onClick={() => handleEdit(category)}
                       className="w-9 h-9 bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center rounded-xl shadow-sm transition-colors"

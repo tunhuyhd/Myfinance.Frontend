@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Lora } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
-import { Toaster } from "sonner";
 
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin", "vietnamese"],
 });
+const lora = Lora({ variable: '--font-editorial', subsets: ['latin', 'vietnamese'], display: 'swap' });
 
 export const metadata: Metadata = {
   title: "MyFinance - Quản lý tài chính cá nhân",
@@ -21,10 +21,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" suppressHydrationWarning>
-      <body className={`${inter.variable} font-sans antialiased bg-gray-50 text-gray-900`}>
+      <body className={`${inter.variable} ${lora.variable} font-sans antialiased`}>
         <Providers>
           {children}
-          <Toaster position="top-right" richColors />
         </Providers>
       </body>
     </html>

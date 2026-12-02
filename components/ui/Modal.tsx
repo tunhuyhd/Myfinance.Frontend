@@ -16,6 +16,8 @@ export function Modal({ title, children, onClose, busy = false, wide = false }: 
   useEffect(() => {
     function escape(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
+      // An open listbox handles the first Escape; the dialog handles the next.
+      if (ref.current?.querySelector('[role="listbox"]')) return;
       event.preventDefault();
       event.stopPropagation();
       if (!busy) onClose();

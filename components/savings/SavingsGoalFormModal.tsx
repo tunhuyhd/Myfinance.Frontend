@@ -90,7 +90,7 @@ export function SavingsGoalFormModal({ isOpen, onClose }: Props) {
 
   return (
     <Modal title="Tạo mục tiêu tiết kiệm" onClose={requestClose} busy={mutation.isPending}>
-<div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh] border border-slate-200">
+<div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh] border border-slate-200">
         <div className="flex items-center justify-between p-6 border-b border-slate-100 flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center">
@@ -167,7 +167,7 @@ export function SavingsGoalFormModal({ isOpen, onClose }: Props) {
                   type="button"
                   onClick={() => setValue('color', color, { shouldDirty: true })}
                   className={`w-8 h-8 rounded-full shadow-sm ring-2 ring-offset-2 transition-all ${
-                    selectedColor === color ? 'ring-slate-900 scale-110' : 'ring-transparent hover:scale-105'
+                    selectedColor === color ? 'ring-slate-900 scale-110' : 'ring-transparent hover:-translate-y-0.5'
                   }`}
                   style={{ backgroundColor: color }}
                 />
@@ -209,7 +209,7 @@ export function SavingsGoalFormModal({ isOpen, onClose }: Props) {
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="flex-1 py-3 px-4 bg-slate-900 hover:bg-slate-800 text-yellow-500 rounded-xl font-bold shadow-md shadow-slate-900/10 flex items-center justify-center transition-all disabled:opacity-70 hover:scale-105 active:scale-95"
+              className="flex-1 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-[var(--on-brand)] rounded-xl font-bold shadow-md shadow-slate-900/10 flex items-center justify-center transition-all disabled:opacity-70 hover:-translate-y-0.5 active:translate-y-0"
             >
               {mutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Tạo mục tiêu'}
             </button>

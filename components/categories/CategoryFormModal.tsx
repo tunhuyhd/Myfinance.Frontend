@@ -108,7 +108,7 @@ export function CategoryFormModal({ isOpen, onClose, type, editingCategory }: Ca
 
   return (
     <Modal title="Danh mục" onClose={requestClose} busy={mutation.isPending}>
-      <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
+      <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
         <div className="flex items-center justify-between p-6 border-b border-slate-100">
           <h2 className="text-xl font-bold text-slate-900 tracking-tight">
             {isEditing ? 'Sửa Danh mục' : 'Thêm Danh mục'}
@@ -154,7 +154,7 @@ export function CategoryFormModal({ isOpen, onClose, type, editingCategory }: Ca
                   }`}
                   style={{ backgroundColor: color }}
                 >
-                  {selectedColor === color && <Check className="w-4 h-4 text-white" />}
+                  {selectedColor === color && <Check className="w-4 h-4 text-[var(--on-brand)]" />}
                 </button>
               ))}
             </div>
@@ -177,8 +177,8 @@ export function CategoryFormModal({ isOpen, onClose, type, editingCategory }: Ca
                     type="button"
                     onClick={() => setValue('icon', iconName, { shouldDirty: true })}
                     className={`aspect-square flex items-center justify-center rounded-xl transition-all ${
-                      isSelected 
-                        ? 'bg-gray-900 text-white shadow-md' 
+                      isSelected
+                        ? 'bg-gray-900 text-[var(--on-brand)] shadow-md'
                         : 'bg-gray-50 text-gray-500 hover:bg-gray-100'
                     }`}
                   >
@@ -203,7 +203,7 @@ export function CategoryFormModal({ isOpen, onClose, type, editingCategory }: Ca
             <button
               type="submit"
               disabled={mutation.isPending}
-              className={`flex items-center px-6 py-3 text-sm font-bold text-yellow-500 rounded-xl transition-all disabled:opacity-70 bg-slate-900 hover:bg-slate-800 shadow-md shadow-slate-900/10 hover:scale-105 active:scale-95`}
+              className={`flex items-center px-6 py-3 text-sm font-bold text-[var(--on-brand)] rounded-xl transition-all disabled:opacity-70 bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-slate-900/10 hover:-translate-y-0.5 active:translate-y-0`}
             >
               {mutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               {isEditing ? 'Lưu thay đổi' : 'Thêm mới'}

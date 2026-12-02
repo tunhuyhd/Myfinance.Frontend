@@ -1,9 +1,12 @@
 'use client';
 
+import { Select } from '@/components/ui/Select';
+
+import { WalletColorPicker } from './WalletColorPicker';
 import { errorMessage } from '@/lib/error-message';
 import { Modal } from '@/components/ui/Modal';
 
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -38,16 +41,6 @@ const ACCOUNT_TYPES = [
   { id: 6, label: 'Ví điện tử' },
 ];
 
-const COLORS = [
-  '#3b82f6', // Blue
-  '#10b981', // Green
-  '#ef4444', // Red
-  '#f59e0b', // Yellow
-  '#8b5cf6', // Purple
-  '#ec4899', // Pink
-  '#64748b', // Slate
-  '#14b8a6', // Teal
-];
 
 export function CreateAccountModal({ isOpen, onClose }: Props) {
   const queryClient = useQueryClient();
@@ -106,7 +99,7 @@ export function CreateAccountModal({ isOpen, onClose }: Props) {
 
   return (
     <Modal title="Thêm tài khoản" onClose={requestClose} busy={mutation.isPending}>
-<div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
+<div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
         <div className="flex items-center justify-between p-6 border-b border-slate-100">
           <h2 className="text-xl font-bold text-slate-900 tracking-tight">Thêm tài khoản mới</h2>
           <button 
@@ -136,15 +129,14 @@ export function CreateAccountModal({ isOpen, onClose }: Props) {
               <label className="block text-sm font-bold text-slate-700 mb-1.5">
                 Loại tài khoản
               </label>
-              <select
-                aria-label="Loại tài khoản" {...register('accountType')}
+              <Controller name="accountType" control={control} render={({ field }) => <Select
                 className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/20 outline-none transition-all font-medium"
-              >
+               disabled={mutation.isPending} aria-label="Loại tài khoản" aria-invalid={!!errors.accountType} name={field.name} ref={field.ref} onBlur={field.onBlur} value={String(field.value ?? '')} onValueChange={field.onChange}>
                 <option value="">Chọn loại</option>
                 {ACCOUNT_TYPES.map(type => (
                   <option key={type.id} value={type.id}>{type.label}</option>
                 ))}
-              </select>
+              </Select>} />
               {errors.accountType && <p className="mt-1 text-sm text-red-500 font-medium">{errors.accountType.message}</p>}
             </div>
 
@@ -166,19 +158,7 @@ export function CreateAccountModal({ isOpen, onClose }: Props) {
             <label className="block text-sm font-bold text-slate-700 mb-2">
               Màu sắc
             </label>
-            <div className="flex flex-wrap gap-3">
-              {COLORS.map(color => (
-                <button
-                  key={color}
-                  type="button"
-                  onClick={() => setValue('color', color, { shouldDirty: true })}
-                  className={`w-9 h-9 rounded-full shadow-sm ring-2 ring-offset-2 transition-all ${
-                    selectedColor === color ? 'ring-slate-900 scale-110' : 'ring-transparent hover:scale-105'
-                  }`}
-                  style={{ backgroundColor: color }}
-                />
-              ))}
-            </div>
+            <WalletColorPicker value={selectedColor} onChange={color => setValue('color', color, { shouldDirty: true })} />
           </div>
 
           <div className="flex items-center mt-2">
@@ -204,7 +184,7 @@ export function CreateAccountModal({ isOpen, onClose }: Props) {
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="flex-1 py-3 px-4 bg-slate-900 hover:bg-slate-800 text-yellow-500 rounded-xl font-bold shadow-md shadow-slate-900/10 flex items-center justify-center transition-all disabled:opacity-70 hover:scale-105 active:scale-95"
+              className="flex-1 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-[var(--on-brand)] rounded-xl font-bold shadow-md shadow-slate-900/10 flex items-center justify-center transition-all disabled:opacity-70 hover:-translate-y-0.5 active:translate-y-0"
             >
               {mutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Lưu tài khoản'}
             </button>

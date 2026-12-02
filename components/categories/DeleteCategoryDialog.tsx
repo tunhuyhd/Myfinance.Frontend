@@ -35,7 +35,7 @@ export function DeleteCategoryDialog({ isOpen, onClose, categoryId, categoryName
 
   return (
     <Modal title="Xóa danh mục" onClose={onClose} busy={mutation.isPending}>
-      <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
+      <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
         <div className="p-6 text-center">
           <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner">
             <AlertTriangle className="w-8 h-8" />
@@ -62,7 +62,7 @@ export function DeleteCategoryDialog({ isOpen, onClose, categoryId, categoryName
             type="button"
             onClick={() => mutation.mutate()}
             disabled={mutation.isPending}
-            className="flex-1 flex items-center justify-center px-4 py-3 text-sm font-bold text-white rounded-xl transition-all disabled:opacity-70 bg-red-500 hover:bg-red-600 shadow-md shadow-red-500/20 hover:scale-105 active:scale-95"
+            className="flex-1 flex items-center justify-center px-4 py-3 text-sm font-bold text-[var(--on-brand)] rounded-xl transition-all disabled:opacity-70 bg-red-500 hover:bg-red-600 shadow-md shadow-red-500/20 hover:-translate-y-0.5 active:translate-y-0"
           >
             {mutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
             Xóa ngay

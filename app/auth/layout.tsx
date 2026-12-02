@@ -1,24 +1,21 @@
+import { ThemeSwitcher } from '@/components/ui/ThemeSwitcher';
+import Link from 'next/link';
+import { ArrowUpRight, PieChart, Sprout } from 'lucide-react';
+import { BrandMark } from '@/components/ui/BrandMark';
+
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4 relative overflow-hidden">
-      {/* Background Decorative Elements */}
-      <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] rounded-full bg-slate-200/50 blur-3xl" />
-      <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] rounded-full bg-slate-300/30 blur-3xl" />
-      
-      <div className="w-full max-w-md relative z-10">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-yellow-500 to-yellow-600 text-white mb-4 shadow-lg shadow-yellow-500/20">
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect width="20" height="14" x="2" y="5" rx="2"/>
-              <line x1="2" x2="22" y1="10" y2="10"/>
-            </svg>
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">MyFinance</h1>
-          <p className="text-sm font-medium text-slate-500 mt-2">Quản lý tài chính cá nhân thông minh</p>
+  return <div className="auth-page relative flex min-h-dvh items-center justify-center px-4 pb-4 pt-20 sm:p-8 lg:p-12">
+    <div className="absolute right-4 top-4"><ThemeSwitcher /></div>
+    <div className="grid w-full max-w-5xl items-center gap-10 lg:grid-cols-2 lg:gap-16">
+      <section className="px-2 lg:px-4">
+        <Link href="/auth/login" className="inline-flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--palette-e2ed8d)] text-[#53662b]"><BrandMark /></span><span className="brand-wordmark text-2xl text-[var(--palette-243c30)]">My<span className="text-[var(--palette-245c45)]">Finance</span></span></Link>
+        <h1 className="mt-7 max-w-md text-3xl font-bold leading-tight tracking-tight text-[var(--palette-243c30)] sm:text-4xl lg:text-[2.65rem]">Tài chính gọn gàng.<br /><span className="text-[var(--palette-245c45)]">Mỗi ngày nhẹ nhàng.</span></h1>
+        <p className="mt-5 max-w-sm text-base leading-7 text-[var(--palette-667068)]">Ghi lại thu chi, chăm chút ngân sách và từng bước đến gần mục tiêu của bạn.</p>
+        <div className="mt-8 hidden gap-3 lg:flex">
+          {[{ icon: ArrowUpRight, label: 'Thu chi', tone: 'teal' }, { icon: PieChart, label: 'Ngân sách', tone: 'orange' }, { icon: Sprout, label: 'Mục tiêu', tone: 'purple' }].map(item => <div key={item.label} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold tone-${item.tone}`}><item.icon className="h-5 w-5" />{item.label}</div>)}
         </div>
-        
-        {children}
-      </div>
+      </section>
+      <main className="min-w-0">{children}</main>
     </div>
-  );
+  </div>;
 }

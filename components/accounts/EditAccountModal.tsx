@@ -1,5 +1,6 @@
 'use client';
 
+import { WalletColorPicker } from './WalletColorPicker';
 import { errorMessage } from '@/lib/error-message';
 import { Modal } from '@/components/ui/Modal';
 
@@ -9,7 +10,7 @@ import * as z from 'zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { accountService, UpdateAccountRequest, Account } from '@/services/accounts.service';
 import { toast } from 'sonner';
-import { Loader2, X, Check } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { useEffect } from 'react';
 
 const editAccountSchema = z.object({
@@ -27,16 +28,6 @@ interface EditAccountModalProps {
   account: Account | null;
 }
 
-const COLORS = [
-  '#3b82f6',
-  '#10b981',
-  '#ef4444',
-  '#f59e0b',
-  '#8b5cf6',
-  '#ec4899',
-  '#64748b',
-  '#14b8a6',
-];
 
 
 export function EditAccountModal({ isOpen, onClose, account }: EditAccountModalProps) {
@@ -90,7 +81,7 @@ export function EditAccountModal({ isOpen, onClose, account }: EditAccountModalP
 
   return (
     <Modal title="Sửa tài khoản" onClose={requestClose} busy={mutation.isPending}>
-      <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
+      <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
         <div className="flex items-center justify-between p-6 border-b border-slate-100">
           <h2 className="text-xl font-bold text-slate-900 tracking-tight">Sửa tài khoản</h2>
           <button
@@ -153,21 +144,7 @@ export function EditAccountModal({ isOpen, onClose, account }: EditAccountModalP
             <label className="block text-sm font-bold text-slate-700 mb-2">
               Màu sắc
             </label>
-            <div className="flex flex-wrap gap-3">
-              {COLORS.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  onClick={() => setValue('color', color, { shouldDirty: true })}
-                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-transform ${
-                    selectedColor === color ? 'ring-4 ring-offset-2 ring-slate-900 scale-110' : 'hover:scale-110'
-                  }`}
-                  style={{ backgroundColor: color }}
-                >
-                  {selectedColor === color && <Check className="w-5 h-5 text-white" />}
-                </button>
-              ))}
-            </div>
+            <WalletColorPicker value={selectedColor} onChange={color => setValue('color', color, { shouldDirty: true })} />
           </div>
 
           <div className="flex items-center">
@@ -193,7 +170,7 @@ export function EditAccountModal({ isOpen, onClose, account }: EditAccountModalP
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="flex items-center px-6 py-3 text-sm font-bold text-yellow-500 bg-slate-900 hover:bg-slate-800 rounded-xl transition-all shadow-md shadow-slate-900/10 hover:scale-105 active:scale-95 disabled:opacity-70"
+              className="flex items-center px-6 py-3 text-sm font-bold text-[var(--on-brand)] bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-all shadow-md shadow-slate-900/10 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70"
             >
               {mutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Lưu thay đổi

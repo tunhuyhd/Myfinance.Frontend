@@ -35,7 +35,7 @@ export function DeleteAccountDialog({ isOpen, onClose, account }: DeleteAccountD
 
   return (
     <Modal title="Xóa tài khoản" onClose={onClose} busy={mutation.isPending}>
-      <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
+      <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
         <div className="p-6 text-center">
           <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-6">
             <AlertTriangle className="h-8 w-8 text-red-600" />
@@ -58,7 +58,7 @@ export function DeleteAccountDialog({ isOpen, onClose, account }: DeleteAccountD
             <button
               onClick={() => mutation.mutate()}
               disabled={mutation.isPending}
-              className="flex-1 flex items-center justify-center px-5 py-3 text-sm font-bold text-white bg-red-500 hover:bg-red-600 rounded-xl transition-all disabled:opacity-70 shadow-md shadow-red-500/20 hover:scale-105 active:scale-95"
+              className="flex-1 flex items-center justify-center px-5 py-3 text-sm font-bold text-[var(--on-brand)] bg-red-500 hover:bg-red-600 rounded-xl transition-all disabled:opacity-70 shadow-md shadow-red-500/20 hover:-translate-y-0.5 active:translate-y-0"
             >
               {mutation.isPending ? (
                 <Loader2 className="w-5 h-5 animate-spin" />

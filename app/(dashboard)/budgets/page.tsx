@@ -1,4 +1,7 @@
-﻿'use client';
+'use client';
+
+import { MetricCard } from '@/components/ui/MetricCard';
+import { PageHeading } from '@/components/ui/PageHeading';
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -28,12 +31,12 @@ export default function BudgetsPage() {
   const limit = query.data?.reduce((sum, budget) => sum + budget.limitAmount, 0) ?? 0;
   const spent = query.data?.reduce((sum, budget) => sum + budget.spentAmount, 0) ?? 0;
   return <div className="space-y-6">
-    <header className="flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-2xl font-bold tracking-tight">Ngân sách</h1><p className="mt-1 text-sm text-slate-600">Đặt giới hạn và biết khi nào cần điều chỉnh chi tiêu.</p></div>
+    <header className="flex flex-wrap items-end justify-between gap-4"><div><PageHeading>Ngân sách</PageHeading><p className="mt-1 text-sm text-slate-600">Đặt giới hạn và biết khi nào cần điều chỉnh chi tiêu.</p></div>
       <div className="flex items-center gap-2"><button aria-label="Tháng trước" className="app-secondary px-3" disabled={copy.isPending} onClick={() => setDate(new Date(year, month - 2, 1))}><ChevronLeft className="h-4 w-4" /></button><span className="min-w-28 text-center text-sm font-bold">Tháng {month}/{year}</span><button aria-label="Tháng sau" className="app-secondary px-3" disabled={copy.isPending} onClick={() => setDate(new Date(year, month, 1))}><ChevronRight className="h-4 w-4" /></button></div>
     </header>
     <div className="flex flex-wrap gap-2"><button className="app-primary" onClick={() => { setEditing(null); setFormOpen(true); }}><Plus className="h-4 w-4" />Tạo ngân sách</button>{query.data?.length === 0 && <button className="app-secondary" disabled={copy.isPending} onClick={() => copy.mutate()}><Copy className="h-4 w-4" />{copy.isPending ? 'Đang sao chép…' : 'Sao chép tháng trước'}</button>}</div>
     {query.isLoading ? <LoadingState /> : query.error ? <ErrorState message="Không tải được ngân sách tháng này." onRetry={() => void query.refetch()} /> : !query.data?.length ? <section className="app-panel py-12 text-center"><h2 className="font-bold">Chưa lập ngân sách tháng {month}/{year}</h2><p className="mt-2 text-sm text-slate-600">Tạo ngân sách theo danh mục hoặc sao chép từ tháng trước.</p></section> : <>
-      <section aria-label="Tổng hợp ngân sách" className="grid gap-3 sm:grid-cols-3">{[{ label: 'Tổng giới hạn', value: limit }, { label: 'Đã chi trong các danh mục', value: spent }, { label: spent > limit ? 'Đã vượt ngân sách' : 'Còn lại', value: Math.abs(limit - spent) }].map(item => <div key={item.label} className="app-panel"><p className="text-sm text-slate-600">{item.label}</p><p className={`mt-2 break-words text-2xl font-bold tabular-nums ${item.label === 'Đã vượt ngân sách' ? 'text-red-700' : 'text-slate-900'}`}>{formatCurrency(item.value)}</p></div>)}</section>
+      <section aria-label="Tổng hợp ngân sách" className="grid gap-3 sm:grid-cols-3">{[{ label: 'Tổng giới hạn', value: limit }, { label: 'Đã chi trong các danh mục', value: spent }, { label: spent > limit ? 'Đã vượt ngân sách' : 'Còn lại', value: Math.abs(limit - spent) }].map(item => <MetricCard key={item.label} label={item.label} value={formatCurrency(item.value)} tone={item.label === 'Tổng giới hạn' ? 'blue' : item.label === 'Còn lại' ? 'mint' : 'peach'} />)}</section>
       <p className="text-xs text-slate-600">Chỉ tính chi tiêu thuộc các danh mục đã lập ngân sách.</p>
       <section aria-label="Ngân sách theo danh mục" className="space-y-3">{query.data.map(budget => {
         const remaining = budget.limitAmount - budget.spentAmount;

@@ -32,7 +32,10 @@ npm run test:e2e:report
 npm run test:e2e:ui
 ```
 
-The runner starts Next.js on port 3100. Tests use a synthetic local session and
+The runner starts Next.js on port 3100. If a development server is already running,
+set `PLAYWRIGHT_BASE_URL` to its URL to reuse it without starting/stopping a server.
+For PowerShell: `$env:PLAYWRIGHT_BASE_URL='http://localhost:3000'`.
+Tests use a synthetic local session and
 intercept API calls; no backend, credentials, or real transactions are required.
 They cover login/retry, dashboard error recovery, repeated transaction entry,
 transfer payloads, account/budget/savings forms, report drill-down links,
@@ -49,7 +52,33 @@ user on this device. Savings contributions are tracked independently and do not
 debit an account. Report links open transactions with the selected month/type;
 budget links also apply the category filter.
 
+The visual direction is a modern personal finance journal: warm ivory, pine green
+and a citron balance cover, with Lora headings and Inter tabular financial data.
+The dashboard pairs a prominent balance with a compact cash-flow sheet, then a
+chart and monthly brief. Other routes share `PageHeading`, `MetricCard` and dialog
+tokens in `app/globals.css`. Page transitions respect reduced-motion settings.
+Public product UI references: [Copilot Money](https://www.copilot.money/dispatch),
+[Lunch Money](https://lunchmoney.app/) and [Monarch](https://www.monarch.com/).
+The implementation uses original components and branding; reference screenshots
+are research artifacts under the ignored test-results directory.
+`e2e/theme.spec.ts` captures all authenticated routes (including admin/profile),
+login, registration and the missing-page state at desktop and mobile sizes.
+
+All visible dropdowns use `components/ui/Select.tsx` (Radix Select), including
+React Hook Form fields through `Controller`. Dropdown portals stay inside their
+native dialog so they remain interactive in the top layer. Escape closes an open
+listbox first. `e2e/select.spec.ts` checks keyboard navigation, dialog containment,
+selection and reduced-motion behavior. Shared easing and surface styles live in
+`app/globals.css`.
+
 ## Learn More
+
+The header and authentication pages offer Sáng / Tối / Theo hệ thống through
+`ThemeSwitcher`. `next-themes` stores the choice in `myfinance-theme` and applies
+it before hydration. System mode follows operating-system color changes.
+Paired CSS palette tokens cover surfaces, forms, charts, dialogs and toasts.
+`e2e/color-mode.spec.ts` verifies persistence, system changes and dark screenshots.
+All generated captures stay under the gitignored `test-results/` directory.
 
 To learn more about Next.js, take a look at the following resources:
 

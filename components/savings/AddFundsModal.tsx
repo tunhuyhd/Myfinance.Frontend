@@ -43,7 +43,7 @@ export function AddFundsModal({ isOpen, onClose, goal }: Props) {
   const triggerConfetti = () => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const end = Date.now() + 2 * 1000;
-    const colors = ['#bb0000', '#ffffff', '#10B981', '#F59E0B'];
+    const colors = ['var(--palette-bb0000)', 'var(--palette-ffffff)', 'var(--palette-10b981)', 'var(--palette-f59e0b)'];
 
     (function frame() {
       confetti({
@@ -96,7 +96,7 @@ export function AddFundsModal({ isOpen, onClose, goal }: Props) {
 
   return (
     <Modal title="Thêm tiền tiết kiệm" onClose={requestClose} busy={mutation.isPending}>
-<div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95 duration-200 p-6 text-center border border-slate-200">
+<div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95 duration-200 p-6 text-center border border-slate-200">
         <div 
           className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm"
           style={{ backgroundColor: `${goal.color}15`, color: goal.color }}
@@ -142,7 +142,7 @@ export function AddFundsModal({ isOpen, onClose, goal }: Props) {
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="flex-1 py-3 px-4 bg-slate-900 hover:bg-slate-800 text-yellow-500 rounded-xl font-bold shadow-md shadow-slate-900/10 flex items-center justify-center transition-all disabled:opacity-70 gap-2 hover:scale-105 active:scale-95"
+              className="flex-1 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-[var(--on-brand)] rounded-xl font-bold shadow-md shadow-slate-900/10 flex items-center justify-center transition-all disabled:opacity-70 gap-2 hover:-translate-y-0.5 active:translate-y-0"
             >
               {mutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
               Gửi ngay

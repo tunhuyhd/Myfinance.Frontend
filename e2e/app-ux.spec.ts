@@ -1,4 +1,5 @@
-﻿import { test, expect } from '@playwright/test';
+import { pick } from './select-helper';
+import { test, expect } from '@playwright/test';
 import { mockApp, capture } from './app-fixture';
 
 test.setTimeout(60_000);
@@ -38,10 +39,10 @@ test('create transaction repeatedly, preserve draft and remember account', async
   await page.goto('/');
   await page.getByRole('button', { name: 'Thêm giao dịch', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Thêm giao dịch', exact: true });
-  await expect(dialog.getByRole('combobox', { name: 'Tài khoản', exact: true })).toHaveValue('bank');
+  await expect(dialog.getByRole('combobox', { name: 'Tài khoản', exact: true })).toHaveText('Tài khoản ngân hàng');
   await dialog.getByRole('spinbutton', { name: 'Số tiền', exact: false }).fill('35000');
-  await dialog.getByRole('combobox', { name: 'Tài khoản', exact: true }).selectOption('cash');
-  await dialog.getByRole('combobox', { name: 'Danh mục', exact: true }).selectOption('food');
+  await pick(page, dialog.getByRole('combobox', { name: 'Tài khoản', exact: true }), 'cash');
+  await pick(page, dialog.getByRole('combobox', { name: 'Danh mục', exact: true }), 'food');
   await dialog.getByRole('textbox', { name: 'Mô tả', exact: true }).fill('Cà phê sáng');
   await capture(page, testInfo, 'create-transaction');
   page.once('dialog', browserDialog => browserDialog.dismiss());
@@ -50,14 +51,14 @@ test('create transaction repeatedly, preserve draft and remember account', async
   await expect(dialog.getByRole('textbox', { name: 'Mô tả', exact: true })).toHaveValue('Cà phê sáng');
   await dialog.getByRole('button', { name: 'Lưu và thêm tiếp' }).click();
   await expect(dialog.getByRole('textbox', { name: 'Mô tả', exact: true })).toHaveValue('');
-  await expect(dialog.getByRole('combobox', { name: 'Tài khoản', exact: true })).toHaveValue('cash');
+  await expect(dialog.getByRole('combobox', { name: 'Tài khoản', exact: true })).toHaveText('Tiền mặt');
   expect(requests.filter(item => item.path === 'transactions')).toHaveLength(1);
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
   await page.getByRole('button', { name: 'Thêm giao dịch', exact: true }).click();
-  await expect(dialog.getByRole('combobox', { name: 'Tài khoản', exact: true })).toHaveValue('cash');
+  await expect(dialog.getByRole('combobox', { name: 'Tài khoản', exact: true })).toHaveText('Tiền mặt');
   await dialog.getByRole('spinbutton', { name: 'Số tiền', exact: false }).fill('60000');
-  await dialog.getByRole('combobox', { name: 'Danh mục', exact: true }).selectOption('food');
+  await pick(page, dialog.getByRole('combobox', { name: 'Danh mục', exact: true }), 'food');
   await dialog.getByRole('textbox', { name: 'Mô tả', exact: true }).fill('Ăn tối');
   await dialog.getByRole('button', { name: 'Lưu giao dịch', exact: true }).click();
   await expect(dialog).not.toBeVisible();
@@ -84,7 +85,7 @@ test('account, budget and savings forms save and reports drill into transactions
   await page.getByRole('button', { name: 'Thêm tài khoản', exact: true }).click();
   let dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'Tên', exact: true }).fill('Ví dự phòng');
-  await dialog.getByRole('combobox', { name: 'Loại tài khoản' }).selectOption('3');
+  await pick(page, dialog.getByRole('combobox', { name: 'Loại tài khoản' }), '3');
   await dialog.getByRole('spinbutton', { name: 'Số dư ban đầu' }).fill('500000');
   await dialog.getByRole('button', { name: 'Lưu tài khoản' }).click();
   await expect(dialog).not.toBeVisible();
@@ -92,13 +93,13 @@ test('account, budget and savings forms save and reports drill into transactions
   await page.goto('/budgets');
   await page.getByRole('button', { name: 'Tạo ngân sách', exact: true }).click();
   dialog = page.getByRole('dialog');
-  await dialog.getByRole('combobox', { name: 'Danh mục chi tiêu' }).selectOption('food');
+  await pick(page, dialog.getByRole('combobox', { name: 'Danh mục chi tiêu' }), 'food');
   await dialog.getByRole('spinbutton', { name: 'Giới hạn chi tiêu' }).fill('2000000');
   await dialog.getByRole('button', { name: 'Lưu ngân sách', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await page.getByRole('link', { name: 'Xem giao dịch', exact: false }).first().click();
   await expect(page).toHaveURL(/categoryId=food/);
-  await expect(page.getByRole('combobox', { name: 'Danh mục', exact: true })).toHaveValue('food');
+  await expect(page.getByRole('combobox', { name: 'Danh mục', exact: true })).toHaveText('Ăn uống');
   await page.goto('/savings');
   await page.getByRole('button', { name: 'Tạo mục tiêu', exact: true }).click();
   dialog = page.getByRole('dialog');
@@ -147,7 +148,7 @@ test('failed save keeps input and transfer saves without a category', async ({ p
   const dialog = page.getByRole('dialog', { name: 'Thêm giao dịch', exact: true });
   await dialog.getByRole('button', { name: 'Chuyển tiền', exact: true }).click();
   await dialog.getByRole('spinbutton', { name: 'Số tiền', exact: false }).fill('100000');
-  await dialog.getByRole('combobox', { name: 'Tài khoản đích', exact: true }).selectOption('cash');
+  await pick(page, dialog.getByRole('combobox', { name: 'Tài khoản đích', exact: true }), 'cash');
   await dialog.getByRole('textbox', { name: 'Mô tả', exact: true }).fill('Rút tiền mặt');
   await dialog.getByRole('button', { name: 'Lưu giao dịch', exact: true }).click();
   await expect(page.getByText('Không thể lưu giao dịch.', { exact: false })).toBeVisible();

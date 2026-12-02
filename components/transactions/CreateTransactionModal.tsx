@@ -1,6 +1,8 @@
-﻿'use client';
+'use client';
 
-import { useForm, useWatch } from 'react-hook-form';
+import { Select } from '@/components/ui/Select';
+
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { transactionService, CreateTransactionRequest } from '@/services/transactions.service';
 import { accountService } from '@/services/accounts.service';
@@ -98,23 +100,23 @@ function TransactionForm({ onClose }: { onClose: () => void }) {
         {accounts.isLoading ? <LoadingState label="Đang tải tài khoản…" /> : accounts.error ? <ErrorState message="Không tải được tài khoản." onRetry={() => void accounts.refetch()} /> : !accounts.data?.length ?
           <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Bạn cần có tài khoản trước khi ghi giao dịch. <Link className="font-bold underline" href="/accounts" onClick={requestClose}>Thêm tài khoản</Link></p> : null}
         <label className="block space-y-1.5 text-sm font-semibold">{type === 3 ? 'Tài khoản nguồn' : 'Tài khoản'}
-          <select className="app-field" {...register('accountId', { required: 'Chọn tài khoản.' })}>
+          <Controller name="accountId" control={form.control} rules={{ required: 'Chọn tài khoản.' }} render={({ field }) => <Select  className="app-field"  disabled={mutation.isPending} aria-label="Tài khoản" aria-invalid={!!errors.accountId} name={field.name} ref={field.ref} onBlur={field.onBlur} value={String(field.value ?? '')} onValueChange={field.onChange}>
             <option value="">Chọn tài khoản</option>
             {accounts.data?.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
-          </select>
+          </Select>} />
           {errors.accountId && <span className="block text-xs text-red-700">{errors.accountId.message}</span>}
         </label>
         {type === 3 ? <label className="block space-y-1.5 text-sm font-semibold">Tài khoản đích
-          <select className="app-field" {...register('toAccountId', { validate: value => type !== 3 || (!!value && value !== accountId) || 'Chọn tài khoản đích khác tài khoản nguồn.' })}>
+          <Controller name="toAccountId" control={form.control} rules={{ validate: value => type !== 3 || (!!value && value !== accountId) || 'Chọn tài khoản đích khác tài khoản nguồn.' }} render={({ field }) => <Select  className="app-field"  disabled={mutation.isPending} aria-label="Tài khoản đích" aria-invalid={!!errors.toAccountId} name={field.name} ref={field.ref} onBlur={field.onBlur} value={String(field.value ?? '')} onValueChange={field.onChange}>
             <option value="">Chọn tài khoản đích</option>
             {accounts.data?.filter(account => account.id !== accountId).map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
-          </select>
+          </Select>} />
           {errors.toAccountId && <span className="block text-xs text-red-700">{errors.toAccountId.message}</span>}
         </label> : <label className="block space-y-1.5 text-sm font-semibold">Danh mục
-          <select className="app-field" {...register('categoryId', { validate: value => type === 3 || !!value || 'Chọn danh mục.' })}>
+          <Controller name="categoryId" control={form.control} rules={{ validate: value => type === 3 || !!value || 'Chọn danh mục.' }} render={({ field }) => <Select  className="app-field"  disabled={mutation.isPending} aria-label="Danh mục" aria-invalid={!!errors.categoryId} name={field.name} ref={field.ref} onBlur={field.onBlur} value={String(field.value ?? '')} onValueChange={field.onChange}>
             <option value="">{categories.isLoading ? 'Đang tải danh mục…' : 'Chọn danh mục'}</option>
             {categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
-          </select>
+          </Select>} />
           {errors.categoryId && <span className="block text-xs text-red-700">{errors.categoryId.message}</span>}
         </label>}
         {type !== 3 && categories.error && <ErrorState message="Không tải được danh mục." onRetry={() => void categories.refetch()} />}

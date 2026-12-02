@@ -1,9 +1,11 @@
 'use client';
 
+import { Select } from '@/components/ui/Select';
+
 import { errorMessage } from '@/lib/error-message';
 import { Modal } from '@/components/ui/Modal';
 
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -31,7 +33,7 @@ interface Props {
 export function BudgetFormModal({ isOpen, onClose, month, year, editingBudget }: Props) {
   const queryClient = useQueryClient();
   
-  const { register, handleSubmit, formState: { errors, isDirty }, reset } = useForm<FormValues>({
+  const { register, handleSubmit, formState: { errors, isDirty }, reset, control } = useForm<FormValues>({
     resolver: zodResolver(budgetSchema),
     defaultValues: {
       categoryId: '',
@@ -96,7 +98,7 @@ export function BudgetFormModal({ isOpen, onClose, month, year, editingBudget }:
 
   return (
     <Modal title={editingBudget ? 'Sửa ngân sách' : 'Tạo ngân sách'} onClose={requestClose} busy={mutation.isPending}>
-<div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
+<div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-slate-200">
         <div className="flex items-center justify-between p-6 border-b border-slate-100">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center">
@@ -120,20 +122,19 @@ export function BudgetFormModal({ isOpen, onClose, month, year, editingBudget }:
               Danh mục chi tiêu
             </label>
             <div className="relative">
-              <select
-                aria-label="Danh mục chi tiêu" {...register('categoryId')}
-                disabled={!!editingBudget}
+              <Controller name="categoryId" control={control} render={({ field }) => <Select
+                disabled={!!editingBudget || mutation.isPending}
                 className={`w-full pl-4 pr-10 py-3 rounded-xl border ${
                   errors.categoryId ? 'border-red-300 ring-1 ring-red-500 bg-red-50' : 'border-slate-200 bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/20'
                 } appearance-none transition-all disabled:bg-slate-100 disabled:text-slate-500 font-medium`}
-              >
+               aria-label="Danh mục chi tiêu" aria-invalid={!!errors.categoryId} name={field.name} ref={field.ref} onBlur={field.onBlur} value={String(field.value ?? '')} onValueChange={field.onChange}>
                 <option value="">-- Chọn danh mục --</option>
                 {categories?.map(cat => (
                   <option key={cat.id} value={cat.id}>
                     {cat.name}
                   </option>
                 ))}
-              </select>
+              </Select>} />
             </div>
             {errors.categoryId && <p className="mt-1 text-sm text-red-500 font-medium">{errors.categoryId.message}</p>}
           </div>
@@ -167,7 +168,7 @@ export function BudgetFormModal({ isOpen, onClose, month, year, editingBudget }:
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="flex-1 py-3 px-4 bg-slate-900 hover:bg-slate-800 text-yellow-500 rounded-xl font-bold shadow-md shadow-slate-900/10 flex items-center justify-center transition-all disabled:opacity-70 hover:scale-105 active:scale-95"
+              className="flex-1 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-[var(--on-brand)] rounded-xl font-bold shadow-md shadow-slate-900/10 flex items-center justify-center transition-all disabled:opacity-70 hover:-translate-y-0.5 active:translate-y-0"
             >
               {mutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Lưu ngân sách'}
             </button>

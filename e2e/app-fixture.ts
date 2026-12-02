@@ -2,11 +2,12 @@
 
 export const user = { id: 'ux-user', username: 'demo', fullName: 'Nguyễn Minh An', email: 'demo@example.test', isAdmin: false };
 export const token = `test.${Buffer.from(JSON.stringify({ exp: 4102444800 })).toString('base64')}.signature`;
-export async function mockApp(page: Page, authenticated = true) {
+export async function mockApp(page: Page, authenticated = true, admin = false) {
+  const activeUser = { ...user, isAdmin: admin };
   await page.clock.setFixedTime(new Date('2026-12-01T03:00:00Z'));
   if (authenticated) await page.addInitScript(({ user, token }) => {
     localStorage.setItem('auth-storage', JSON.stringify({ state: { user, token, refreshToken: 'test-only', isAuthenticated: true }, version: 0 }));
-  }, { user, token });
+  }, { user: activeUser, token });
   const accounts = [{ id: 'bank', name: 'Tài khoản ngân hàng', accountType: '1', balance: 18000000, currency: 'VND', color: '#1e3a8a', icon: 'wallet', isDefault: true, createdAt: '2026-01-01' }, { id: 'cash', name: 'Tiền mặt', accountType: '3', balance: 2000000, currency: 'VND', color: '#047857', icon: 'wallet', isDefault: false, createdAt: '2026-01-01' }];
   const categories = [{ id: 'food', name: 'Ăn uống', type: 2, icon: 'utensils', color: '#047857', isSystem: false }, { id: 'salary', name: 'Lương', type: 1, icon: 'wallet', color: '#1e3a8a', isSystem: false }];
   const transactions = [{ id: 'lunch', description: 'Ăn trưa', amount: 50000, type: 2, accountId: 'bank', accountName: accounts[0].name, categoryId: 'food', categoryName: 'Ăn uống', transactionDate: '2026-12-01T12:00:00' }];
@@ -17,6 +18,12 @@ export async function mockApp(page: Page, authenticated = true) {
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname.replace(/^\/api\//, '').toLowerCase();
+    if (request.method() === 'PUT' && path.startsWith('accounts/')) {
+      const body = request.postDataJSON(); requests.push({ path, body });
+      const account = accounts.find(item => item.id === path.split('/')[1]);
+      if (account) Object.assign(account, body);
+      return route.fulfill({ status: 204 });
+    }
     if (request.method() === 'POST') {
       const body = request.postDataJSON(); requests.push({ path, body });
       if (path === 'transactions') {
@@ -34,7 +41,8 @@ export async function mockApp(page: Page, authenticated = true) {
       return route.fulfill({ status: 400, json: { message: 'Unexpected test mutation' } });
     }
     if (request.method() !== 'GET') return route.fulfill({ status: 400, json: { message: 'Unexpected test request' } });
-    if (path === 'auth/me') return route.fulfill({ json: user });
+    if (path === 'auth/me') return route.fulfill({ json: activeUser });
+    if (path === 'admin/users') return route.fulfill({ json: [activeUser, { ...user, id: 'member-2', fullName: 'Trần Thanh Mai', username: 'thanhmai' }] });
     if (path === 'accounts') return route.fulfill({ json: accounts });
     if (path === 'categories') return route.fulfill({ json: categories.filter(item => !url.searchParams.get('type') || item.type === Number(url.searchParams.get('type'))) });
     if (path === 'transactions') {

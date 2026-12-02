@@ -1,4 +1,8 @@
-﻿'use client';
+'use client';
+
+import { Select } from '@/components/ui/Select';
+
+import { PageHeading } from '@/components/ui/PageHeading';
 
 import { useQuery } from '@tanstack/react-query';
 import { Transaction, transactionService } from '@/services/transactions.service';
@@ -90,10 +94,10 @@ function TransactionsContent({ initial }: { initial: { get: (key: string) => str
   return <div className="space-y-6 pb-8 selection:bg-yellow-200 selection:text-slate-950">
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Lịch sử Giao dịch</h1>
+        <PageHeading>Lịch sử Giao dịch</PageHeading>
         <p className="mt-1 text-sm text-slate-600">Tra cứu và quản lý các khoản thu chi của bạn.</p>
       </div>
-      <button onClick={() => setIsCreateModalOpen(true)} className={`flex min-h-11 items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-bold text-yellow-400 hover:bg-slate-800 ${focus}`}>
+      <button onClick={() => setIsCreateModalOpen(true)} className={`flex min-h-11 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-bold text-[var(--on-brand)] hover:bg-indigo-700 ${focus}`}>
         <Plus className="h-4 w-4" />Thêm giao dịch
       </button>
     </header>
@@ -108,7 +112,7 @@ function TransactionsContent({ initial }: { initial: { get: (key: string) => str
           <input aria-label="Tìm nội dung giao dịch" placeholder="Tìm nội dung giao dịch…" value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} className={`${control} pl-10`} />
         </div>
         <button onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters} aria-controls="transaction-filters"
-          className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold ${focus} ${showFilters || accountId || categoryId || from || to ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'}`}>
+          className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold ${focus} ${showFilters || accountId || categoryId || from || to ? 'border-slate-900 bg-indigo-600 text-[var(--on-brand)]' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'}`}>
           <SlidersHorizontal className="h-4 w-4" />Bộ lọc
           {!![accountId, categoryId, from, to].filter(Boolean).length && <span>({[accountId, categoryId, from, to].filter(Boolean).length})</span>}
         </button>
@@ -116,17 +120,17 @@ function TransactionsContent({ initial }: { initial: { get: (key: string) => str
       <div id="transaction-filters" hidden={!showFilters}>
         <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="min-w-0 space-y-1.5 text-xs font-semibold text-slate-600">Tài khoản
-            <select aria-label="Tài khoản" value={accountId} onChange={event => { setAccountId(event.target.value); setPage(1); }} className={control}>
+            <Select aria-label="Tài khoản" value={accountId} onValueChange={value => { setAccountId(value); setPage(1); }} className={control}>
               <option value="">Tất cả tài khoản</option>
               {accounts.data?.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="min-w-0 space-y-1.5 text-xs font-semibold text-slate-600">Danh mục
-            <select aria-label="Danh mục" value={categoryId} onChange={event => { setCategoryId(event.target.value); setPage(1); }} className={control}>
+            <Select aria-label="Danh mục" value={categoryId} onValueChange={value => { setCategoryId(value); setPage(1); }} className={control}>
               <option value="">Tất cả danh mục</option>
               {categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
               {categoryId && !categories.data?.some(category => category.id === categoryId) && <option value={categoryId}>Danh mục đã chọn</option>}
-            </select>
+            </Select>
           </label>
           <label className="min-w-0 space-y-1.5 text-xs font-semibold text-slate-600">Từ ngày
             <input type="date" value={from} max={to || undefined} onChange={event => { setFrom(event.target.value); setPage(1); }} className={control} />
@@ -149,7 +153,7 @@ function TransactionsContent({ initial }: { initial: { get: (key: string) => str
         <Wallet className="mx-auto mb-3 h-8 w-8 text-slate-400" />
         <h2 className="font-bold text-slate-900">{hasFilters ? 'Không tìm thấy giao dịch phù hợp' : 'Chưa có giao dịch nào'}</h2>
         <p className="mt-2 text-sm text-slate-600">{hasFilters ? 'Thử nội dung khác hoặc mở rộng khoảng ngày.' : 'Thêm giao dịch đầu tiên để bắt đầu theo dõi thu chi.'}</p>
-        <button onClick={hasFilters ? reset : () => setIsCreateModalOpen(true)} className={`mt-4 min-h-11 rounded-xl bg-slate-900 px-4 text-sm font-bold text-yellow-400 ${focus}`}>{hasFilters ? 'Xóa bộ lọc' : 'Thêm giao dịch'}</button>
+        <button onClick={hasFilters ? reset : () => setIsCreateModalOpen(true)} className={`mt-4 min-h-11 rounded-xl bg-indigo-600 px-4 text-sm font-bold text-[var(--on-brand)] ${focus}`}>{hasFilters ? 'Xóa bộ lọc' : 'Thêm giao dịch'}</button>
       </div>
       : <div className="space-y-6">
         <p className="text-xs text-slate-500">Tổng theo ngày chỉ tính các giao dịch trên trang này; chuyển khoản không tính vào thu chi.</p>
@@ -167,7 +171,7 @@ function TransactionsContent({ initial }: { initial: { get: (key: string) => str
             </div>
             <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
               {transactions.map(tx => <article key={tx.id} className="grid grid-cols-[2.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-3 px-3 py-3 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto_2.75rem] sm:px-5 sm:py-4">
-                <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${tx.type === 1 ? 'bg-emerald-50 text-emerald-700' : tx.type === 3 ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
+                <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${tx.type === 1 ? 'bg-emerald-50 text-emerald-700' : tx.type === 3 ? 'bg-blue-50 text-blue-700' : 'bg-orange-50 text-orange-700'}`}>
                   {tx.type === 1 ? <ArrowUpRight className="h-5 w-5" /> : tx.type === 3 ? <ArrowRightLeft className="h-5 w-5" /> : <ArrowDownRight className="h-5 w-5" />}
                 </div>
                 <div className="min-w-0">
